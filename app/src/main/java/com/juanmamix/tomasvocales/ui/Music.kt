@@ -273,10 +273,8 @@ fun OndaRecorte(
                 drawRect(Ink.texto, Offset(xx - 2.dp.toPx(), 8.dp.toPx()), Size(4.dp.toPx(), size.height - 8.dp.toPx()))
                 // La coma de respiración.
                 val r = 8.dp.toPx(); val cx = xx + dir * r * .9f; val cy = 9.dp.toPx()
-                drawPath(Path().apply {
-                    addOval(androidx.compose.ui.geometry.Rect(Offset(cx, cy), r))
-                    moveTo(cx + r, cy); quadraticTo(cx + r, cy + r * 1.7f, cx - r * .4f, cy + r * 2.1f); quadraticTo(cx + r * .3f, cy + r * 1.2f, cx, cy + r * .5f); close()
-                }, Ink.texto)
+drawCircle(Ink.texto, r, Offset(cx, cy))
+                drawPath(Path().apply { moveTo(cx + r, cy); quadraticTo(cx + r, cy + r * 1.7f, cx - r * .4f, cy + r * 2.1f); quadraticTo(cx + r * .3f, cy + r * 1.2f, cx, cy); close() }, Ink.texto)
             }
             val h0 = px(clock.value)
             if (h0 in 0f..size.width) drawRect(Ink.rubrica, Offset(h0, top), Size(2.dp.toPx(), h))

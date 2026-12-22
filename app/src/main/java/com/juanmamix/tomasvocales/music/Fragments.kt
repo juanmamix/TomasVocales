@@ -42,13 +42,16 @@ object Fragments {
         for (p in ps) for (k in p.notes) for (t in (k.startMs + 60) / STEP + 1..(k.endMs - 60) / STEP) if (t in cut.indices) cut[t]++
         val downs = beats.filter { it.downbeat }.map { it.ms / STEP }.toHashSet()
         val lineStarts = ps.flatMap { p -> p.notes.filter { it.newLine }.map { it.startMs / STEP } }.toHashSet()
+        // Arrancar en la mitad de una palabra, o cortarla, suena a error.
+        val midStart = HashSet<Int>(); val midEnd = HashSet<Int>()
+        for (p in ps) { val l = p.notes.filter { it.lyric != null }; for (i in l.indices) { if (l[i].lyric!!.trimEnd().endsWith("-")) { midEnd += (l[i].endMs + STEP - 1) / STEP; if (i + 1 < l.size) midStart += l[i + 1].startMs / STEP } } }
         val silent = BooleanArray(n + 1) { it >= n || d[it] == 0f }
 
         // Cada corte candidato, con lo que cuesta. Uno solo por cada medio segundo: el mejor.
-        fun best(times: Collection<Int>, cost: (Int) -> Float) = times.filter { it in 0..n }.groupBy { it / 10 }.map { (_, l) -> l.minBy(cost) }.map { it to cost(it) }.filter { it.second < ps.size * .5f + .6f }.sortedBy { it.first }
+        fun best(times: Collection<Int>, cost: (Int) -> Float) = times.filter { it in 0..n }.groupBy { it / 10 }.map { (_, l) -> l.minBy(cost) }.map { it to cost(it) }.filter { it.second < ps.size * .5f + 1.2f }.sortedBy { it.first }
         fun near(s: Set<Int>, t: Int) = (-2..2).any { t + it in s }
-        val starts = best(ps.flatMap { p -> p.notes.map { it.startMs / STEP } }.toSet()) { t -> cut[t].toFloat() + (if (near(lineStarts, t)) 0f else .5f) + (if (t == 0 || silent[t - 1]) 0f else .3f) + (if (downs.isEmpty() || near(downs, t)) 0f else .15f) }
-        val ends = best(ps.flatMap { p -> p.notes.map { (it.endMs + STEP - 1) / STEP } }.toSet()) { t -> cut[minOf(t, n)].toFloat() + (if (t >= n || silent[t] || near(lineStarts, t)) 0f else .5f) }
+        val starts = best(ps.flatMap { p -> p.notes.map { it.startMs / STEP } }.toSet()) { t -> cut[t].toFloat() + (if (near(lineStarts, t)) 0f else 1f) + (if (t in midStart) 1.5f else 0f) + (if (t == 0 || silent[t - 1]) 0f else .3f) + (if (downs.isEmpty() || near(downs, t)) 0f else .15f) }
+        val ends = best(ps.flatMap { p -> p.notes.map { (it.endMs + STEP - 1) / STEP } }.toSet()) { t -> cut[minOf(t, n)].toFloat() + (if (t >= n || silent[t] || near(lineStarts, t)) 0f else 1f) + (if (t in midEnd) 1.5f else 0f) }
 
         class W(val a: Int, val b: Int, val s: Float)
         val all = ArrayList<W>()
@@ -80,7 +83,7 @@ object Fragments {
         val p = parts.maxByOrNull { p -> p.notes.count { it.lyric != null && it.startMs in from - 60 until to } } ?: return ""
         val sb = StringBuilder()
         for (k in p.notes) {
-            val l = k.lyric ?: continue
+            val l = k.lyric?.trim()?.ifEmpty { null } ?: continue
             if (k.startMs < from - 60 || k.startMs >= to) continue
             if (k.newLine && sb.length > 8) break
             sb.append(if (l.endsWith("-")) l.dropLast(1) else "$l ")
