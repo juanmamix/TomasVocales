@@ -33,7 +33,7 @@ class ExportTest {
     private fun export(repo: SongRepository, song: Song, name: String, lyrics: List<TimedLine>? = null,
                        ladder: List<Float> = listOf(4f, 2f, 1f), job: JobHandle = JobHandle({ _, _ -> }, { true })): Uri {
         val t0 = System.currentTimeMillis()
-        val uri = GridExport(ctx, repo, song.copy(title = name), Synthetic.CAMERA_MS, job, { a, b, _ -> Synthetic.click(a, b) }, lyrics, ladder).run()
+        val uri = GridExport(ctx, repo, song.copy(title = name), Synthetic.CAMERA_MS, job, { a, b, _ -> Synthetic.click(a, b) }, lyrics, ladder = ladder).run()
         Log.i("ExportTest", "$name: ${System.currentTimeMillis() - t0} ms → $uri")
         return uri
     }
@@ -207,6 +207,19 @@ class ExportTest {
         val uri = export(repo, t, "t-ruido")
         assertCfr(facts(uri), 60)
         frame(uri, 40).assertVoice(GridLayouts.cells(s.layout, listOf("v0", "v1"))[0], 0)
+    }
+
+    /** El audio sigue sonando después del tramo: las dos pistas duran igual y el video se funde al fondo. */
+    @Test fun colaDeReverb() {
+        val (repo, s) = Synthetic.song(ctx, 1, 2.0, VideoLayout(quality = 480, showInitials = false, rangeInFrame = 24000, rangeOutFrame = 48000), w = 640, h = 368)
+        val uri = GridExport(ctx, repo, s.copy(title = "t-cola"), Synthetic.CAMERA_MS, JobHandle({ _, _ -> }, { true }), { a, b, _ -> Synthetic.click(a, b + 48000) }, tail = 48000).run()
+        assertCfr(facts(uri), 45)
+        val full = Cell("v0", 0f, 0f, 1f, 1f)
+        val held = expectedCounter(s, 0, 47_999 / 48.0)
+        assertEquals(held, frame(uri, 15).counter(full)); assertEquals(held, frame(uri, 22).counter(full))
+        near(0x10242B, frame(uri, 44).at(full, 0.5f, 0.5f), "fondo", 12)
+        // El golpe (a 1,2 s de la canción) cae dentro de la cola y está entero.
+        assertEquals(700.0, clickMs(uri), 2.0)
     }
 
     /** En el emulador, el decodificador por omisión abre bien y nunca entrega nada: tiene que seguir con el de Android. */

@@ -39,6 +39,24 @@ internal fun silence(take: Take, sampleRate: Int, songFrames: Long, frame: Long)
 }
 
 internal const val FADE_MS = 250
+internal const val FPS = 30
+
+/**
+ * Qué momento de la canción muestra cada cuadro del export. Después del tramo [from, to) sigue la cola de
+ * la reverb ([tail] frames): el video sostiene el último cuadro y se funde al fondo, para durar lo mismo que el audio.
+ */
+internal class ExportClock(private val from: Long, private val to: Long, private val tail: Long, private val sampleRate: Int) {
+    val audioFrames = to - from + tail
+    val frames = ((audioFrames * FPS + sampleRate - 1) / sampleRate).toInt()
+    fun songFrame(i: Int): Long = minOf(from + i.toLong() * sampleRate / FPS, to - 1)
+    /** 0 = se ve todo, 1 = solo el fondo. */
+    fun fade(i: Int): Float {
+        if (tail <= 0) return 0f
+        val p = ((i.toLong() * sampleRate / FPS - (to - from)) / tail.toFloat()).coerceIn(0f, 1f)
+        val q = ((p - 0.12f) / 0.8f).coerceIn(0f, 1f)
+        return q * q * (3 - 2 * q)
+    }
+}
 
 /**
  * Qué se ve en cada instante. Pura: la vista previa y el export dibujan exactamente lo mismo.

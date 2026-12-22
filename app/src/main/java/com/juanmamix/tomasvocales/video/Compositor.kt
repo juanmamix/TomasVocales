@@ -47,6 +47,7 @@ internal class Compositor(context: Context?, private val w: Int, private val h: 
     private val initials = HashMap<String, Initial>()
     private var titleTex: Tex? = null
     private var titleKey = ""
+    private var white: Tex? = null
     private var lyricTex: Tex? = null
     private var lyricSprite: TextSprites.LyricSprite? = null
     private var lyricLine: TimedLine? = null
@@ -82,7 +83,8 @@ internal class Compositor(context: Context?, private val w: Int, private val h: 
         for (c in cells) if (c.plate < 1f) source(c.voiceId)?.let { drawVideo(it, c, 0f, 0f) }
     }
 
-    fun draw(scene: Scene, source: (String) -> VideoFrame?) {
+    /** [fade]: 0 = normal, 1 = solo el color de fondo. */
+    fun draw(scene: Scene, fade: Float = 0f, source: (String) -> VideoFrame?) {
         clear(BG_R, BG_G, BG_B)
         val s = song
         for (c in scene.cells) {
@@ -96,6 +98,10 @@ internal class Compositor(context: Context?, private val w: Int, private val h: 
         if (s == null) return
         if (scene.title > 0f) drawTitle(s, scene.title)
         scene.lyric?.let { m -> lyrics.getOrNull(m.line)?.let { drawLyric(it, m) } }
+        if (fade > 0f) {
+            val t = white ?: upload(Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888).apply { eraseColor(-1) }, false).also { white = it }
+            drawSprite(t, 0f, 0f, w.toFloat(), h.toFloat(), 0x10242B, fade)
+        }
         GLES20.glDisable(GLES20.GL_BLEND)
     }
 
@@ -280,6 +286,7 @@ internal class Compositor(context: Context?, private val w: Int, private val h: 
         initials.values.forEach { delete(it.plate); delete(it.corner) }
         initials.clear()
         titleTex?.let { delete(it) }; titleTex = null
+        white?.let { delete(it) }; white = null
         lyricTex?.let { delete(it) }; lyricTex = null; lyricLine = null
         videoTextures.toList().forEach { deleteVideoTexture(it) }
         GLES20.glDeleteProgram(plain.id); GLES20.glDeleteProgram(soft.id); GLES20.glDeleteProgram(sprite.id)

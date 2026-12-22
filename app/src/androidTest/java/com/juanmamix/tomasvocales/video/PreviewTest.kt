@@ -67,7 +67,7 @@ class PreviewTest {
         assertEquals(what, want, got)
     }
 
-    private fun save(b: Bitmap, name: String) = File(ctx.getExternalFilesDir(null), name).outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    private fun save(b: Bitmap, name: String) = File(File(ctx.getExternalFilesDir(null), "recorrido").apply { mkdirs() }, name).outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) }
 
     @Test fun grillaSigueAlTransporte() {
         val (repo, s) = Synthetic.song(ctx, 4, 2.0, VideoLayout(quality = 720, silentMode = SilentMode.ALWAYS, showInitials = false), w = 640, h = 368)

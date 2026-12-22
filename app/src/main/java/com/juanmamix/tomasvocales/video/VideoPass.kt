@@ -14,8 +14,6 @@ import java.io.File
 import java.io.FileDescriptor
 import java.nio.ByteBuffer
 
-internal const val FPS = 30
-
 /** Encoder H.264 concreto (por nombre) con un tamaño que ese encoder acepta. */
 internal data class EncoderSpec(
     val codec: String, val width: Int, val height: Int, val bitrate: Int, val gop: Float = 1f,

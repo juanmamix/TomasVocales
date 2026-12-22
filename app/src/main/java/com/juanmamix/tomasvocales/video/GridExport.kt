@@ -35,6 +35,8 @@ internal class GridExport(
     private val job: JobHandle,
     private val audio: (Long, Long, (Float) -> Unit) -> PcmSource,
     private val lyrics: List<TimedLine>? = null,
+    /** Lo que [audio] agrega después del tramo (cola de reverb). */
+    tail: Long = 0,
     /** Decodificadores simultáneos de videos originales, de mejor a peor caso. */
     private val ladder: List<Float> = listOf(4f, 2f, 1f),
 ) {
@@ -45,7 +47,8 @@ internal class GridExport(
     private val voices = GridLayouts.voicesInVideo(song)
     private val from = GridLayouts.range(song).first
     private val to = GridLayouts.range(song).second
-    private val frames = ((to - from) * FPS / sr + if ((to - from) * FPS % sr == 0L) 0 else 1).toInt()
+    private val clock = ExportClock(from, to, tail, sr)
+    private val frames = clock.frames
     /** Desde qué cuadro dejó de poder leerse el video de cada voz. */
     private val brokenAt = HashMap<String, Int>()
 
@@ -66,7 +69,7 @@ internal class GridExport(
         try {
             job.progress(0.01f, "Mezclando el audio…")
             val source = audio(from, to) { job.progress(0.01f + 0.08f * it.coerceIn(0f, 1f), "Mezclando el audio…") }
-            val aac = AacEncoder.encode(source, to - from) { job.progress(0.09f + 0.05f * it, "Codificando el audio…") }
+            val aac = AacEncoder.encode(source, clock.audioFrames) { job.progress(0.09f + 0.05f * it, "Codificando el audio…") }
             return intoGallery { fd -> video(fd, spec, scenes, infos, aac, tmp) }
         } finally {
             tmp.deleteRecursively()
@@ -154,7 +157,7 @@ internal class GridExport(
                 val look = open(scope, sources, budget);
                 { i ->
                     val scene = scenes.at(songFrame(i))
-                    scope.compositor.draw(scene, look(scene, i))
+                    scope.compositor.draw(scene, clock.fade(i), look(scene, i))
                 }
             }
         }
@@ -180,7 +183,7 @@ internal class GridExport(
         }
     }
 
-    private fun songFrame(i: Int) = from + i.toLong() * sr / FPS
+    private fun songFrame(i: Int) = clock.songFrame(i)
 
     /** El video de la toma; si la celda es chica y ya hay copia liviana con resolución de sobra, esa. */
     private fun original(voiceId: String, info: VideoInfo, scenes: SceneBuilder): Src {
