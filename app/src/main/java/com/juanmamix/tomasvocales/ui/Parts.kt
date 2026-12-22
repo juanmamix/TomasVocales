@@ -1,5 +1,26 @@
 package com.juanmamix.tomasvocales.ui
 
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.runtime.snapshots.SnapshotStateList
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.foundation.layout.tappableElement
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.mandatorySystemGestures
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.add
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.animation.core.Animatable
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -53,8 +74,6 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import com.juanmamix.tomasvocales.data.Voice
 
 /** Cuánto se llena la capitular: sin tomas 0, con tomas ½, con toma final 1. */
@@ -95,8 +114,9 @@ fun Capitular(v: Voice, size: Dp, modifier: Modifier = Modifier, fill: Float = l
 /** Acción principal: banda de borde a borde, abajo, donde llega el pulgar. */
 @Composable
 fun Banda(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, bg: Color = Ink.texto, fg: Color = Ink.fondo, enabled: Boolean = true, glyph: G? = null) {
-    Box(modifier.fillMaxWidth().background(if (enabled) bg else Ink.superficie).clickable(enabled = enabled, role = Role.Button, onClick = onClick).windowInsetsPadding(WindowInsets.navigationBars)) {
-        Row(Modifier.fillMaxWidth().height(72.dp).padding(horizontal = Margen), verticalAlignment = Alignment.CenterVertically) {
+    // El color termina antes de la franja del sistema: el botón se ve entero y no se confunde con los de Android.
+    Box(modifier.fillMaxWidth().sobreLaBarra().background(if (enabled) bg else Ink.superficie).clickable(enabled = enabled, role = Role.Button, onClick = onClick)) {
+        Row(Modifier.fillMaxWidth().heightIn(min = 72.dp).padding(horizontal = Margen), verticalAlignment = Alignment.CenterVertically) {
             T(text, Tipo.accion, Modifier.weight(1f), if (enabled) fg else Ink.linea, maxLines = 1)
             if (glyph != null) Glyph(glyph, if (enabled) fg else Ink.linea)
         }
@@ -186,19 +206,53 @@ fun Seccion(text: String, modifier: Modifier = Modifier) = T(text, Tipo.fila, mo
 @OptIn(ExperimentalFoundationApi::class)
 fun Modifier.tocar(onClick: () -> Unit, onLong: (() -> Unit)? = null) = combinedClickable(onClick = onClick, onLongClick = onLong)
 
-/** Hoja que sube desde abajo: menús, confirmaciones, ajustes puntuales. */
+/**
+ * Aire de abajo: por encima de los botones del sistema, de la franja de gestos y de la curva de la pantalla,
+ * y nunca menos de 24 dp aunque el teléfono diga que no hay nada. Los 8 de más son para que el pulgar no
+ * roce la barra. Si alguien de más afuera ya dejó ese lugar, no se suma dos veces.
+ */
 @Composable
-fun Hoja(onClose: () -> Unit, title: String? = null, content: @Composable ColumnScope.() -> Unit) {
-    Dialog(onClose, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
-        Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars)) {
-            Box(Modifier.weight(1f).fillMaxWidth().clickable(indication = null, interactionSource = null, onClick = onClose))
-            Column(
-                Modifier.fillMaxWidth().background(Ink.superficie).windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime)).verticalScroll(rememberScrollState()),
-            ) {
-                Box(Modifier.fillMaxWidth().height(4.dp).background(Ink.texto))
-                if (title != null) T(title, Tipo.titulo2, Modifier.padding(horizontal = Margen, vertical = 16.dp))
-                content()
+fun Modifier.sobreLaBarra(): Modifier = windowInsetsPadding(
+    WindowInsets.navigationBars.union(WindowInsets.tappableElement).union(WindowInsets.mandatorySystemGestures).union(WindowInsets.displayCutout).union(WindowInsets(bottom = 24.dp))
+        .only(WindowInsetsSides.Bottom).add(WindowInsets(bottom = 8.dp)),
+)
+
+/** Lo que una pantalla quiere mostrar por encima de todo. */
+class HojaAbierta { var onClose by mutableStateOf({}); var title by mutableStateOf<String?>(null); var pie by mutableStateOf<(@Composable ColumnScope.() -> Unit)?>(null); var content by mutableStateOf<@Composable ColumnScope.() -> Unit>({}) }
+val LocalHojas = staticCompositionLocalOf<SnapshotStateList<HojaAbierta>> { error("Falta FacistolTheme") }
+
+/**
+ * Hoja que sube desde abajo: menús, confirmaciones, ajustes puntuales. No es un Dialog a propósito: en una
+ * ventana aparte Android no siempre avisa cuánto ocupa la barra de abajo, y los botones quedaban tapados.
+ * [pie] queda fijo; el resto se desplaza si no entra.
+ */
+@Composable
+fun Hoja(onClose: () -> Unit, title: String? = null, pie: (@Composable ColumnScope.() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
+    val all = LocalHojas.current
+    val h = remember { HojaAbierta() }
+    SideEffect { h.onClose = onClose; h.title = title; h.pie = pie; h.content = content }
+    DisposableEffect(h) { all += h; onDispose { all -= h } }
+}
+
+/** La dibuja FacistolTheme, encima de toda la app. */
+@Composable
+internal fun HojaVista(h: HojaAbierta) {
+    val focus = LocalFocusManager.current
+    LaunchedEffect(h) { focus.clearFocus() }
+    BackHandler { h.onClose() }
+    val y = remember { Animatable(1f) }
+    LaunchedEffect(h) { y.animateTo(0f, tween(200, easing = Curva)) }
+    // Hermano y no padre: un fondo tocable que envuelve la hoja se traga sus textos para el lector de pantalla.
+    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = .55f)).pointerInput(h) { detectTapGestures { h.onClose() } })
+    Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.ime))) {
+        // Arriba siempre queda un borde para tocar afuera y cerrar.
+        Column(Modifier.align(Alignment.BottomCenter).padding(top = 56.dp).fillMaxWidth().graphicsLayer { translationY = y.value * 80.dp.toPx() }.background(Ink.superficie).pointerInput(Unit) { detectTapGestures { } }) {
+            Box(Modifier.fillMaxWidth().height(4.dp).background(Ink.texto))
+            Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).then(if (h.pie == null) Modifier.sobreLaBarra() else Modifier)) {
+                h.title?.let { T(it, Tipo.titulo2, Modifier.padding(horizontal = Margen, vertical = 16.dp)) }
+                h.content(this)
             }
+            h.pie?.invoke(this)
         }
     }
 }
@@ -213,14 +267,20 @@ fun Opcion(text: String, onClick: () -> Unit, glyph: G? = null, detail: String? 
 }
 
 @Composable
-fun Confirmar(title: String, text: String?, yes: String, onYes: () -> Unit, onClose: () -> Unit, danger: Boolean = false) = Hoja(onClose, title) {
+fun Confirmar(title: String, text: String?, yes: String, onYes: () -> Unit, onClose: () -> Unit, danger: Boolean = false) = Hoja(onClose, title, pie = {
+    Row(Modifier.fillMaxWidth().sobreLaBarra().height(IntrinsicSize.Min)) {
+        MediaBanda("Cancelar", Ink.alta, Ink.texto, onClose)
+        MediaBanda(yes, if (danger) Ink.rubrica else Ink.texto, Ink.fondo) { onYes(); onClose() }
+    }
+}) {
     if (text != null) T(text, Tipo.cuerpo, Modifier.padding(horizontal = Margen), Ink.tenue)
     Spacer(Modifier.height(20.dp))
-    Row(Modifier.fillMaxWidth().height(64.dp)) {
-        Box(Modifier.weight(1f).fillMaxHeight().background(Ink.alta).clickable(onClick = onClose).padding(horizontal = Margen), contentAlignment = Alignment.CenterStart) { T("Cancelar", Tipo.accion) }
-        Box(Modifier.weight(1f).fillMaxHeight().background(if (danger) Ink.rubrica else Ink.texto).clickable { onYes(); onClose() }.padding(horizontal = Margen), contentAlignment = Alignment.CenterStart) { T(yes, Tipo.accion, color = Ink.fondo) }
-    }
 }
+
+/** Un pedazo de banda, para repartir la acción principal entre dos o tres. */
+@Composable
+fun RowScope.MediaBanda(text: String, bg: Color, fg: Color, onClick: () -> Unit) =
+    Box(Modifier.weight(1f).fillMaxHeight().background(bg).clickable(role = Role.Button, onClick = onClick).heightIn(min = 64.dp).padding(horizontal = 4.dp, vertical = 8.dp), contentAlignment = Alignment.Center) { T(text, Tipo.accion.copy(fontSize = 16.sp), color = fg, maxLines = 2, align = androidx.compose.ui.text.style.TextAlign.Center) }
 
 @Composable
 fun Campo(value: String, onChange: (String) -> Unit, hint: String, modifier: Modifier = Modifier, lines: Int = 1) {

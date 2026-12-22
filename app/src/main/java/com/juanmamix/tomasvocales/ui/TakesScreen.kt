@@ -48,7 +48,7 @@ data class TakesUi(
 class TakesActions(
     val back: () -> Unit = {}, val side: (Int) -> Unit = {}, val assign: (String) -> Unit = {}, val play: () -> Unit = {}, val seek: (Long) -> Unit = {},
     val guide: (Boolean) -> Unit = {}, val loop: (Boolean) -> Unit = {}, val trim: (Long, Long, Boolean) -> Unit = { _, _, _ -> }, val resetTrim: () -> Unit = {}, val autoTrim: () -> Unit = {},
-    val markIn: () -> Unit = {}, val markOut: () -> Unit = {}, val nudge: (Double) -> Unit = {}, val makeFinal: () -> Unit = {}, val trash: (String) -> Unit = {}, val record: (Long) -> Unit = {},
+    val markIn: () -> Unit = {}, val markOut: () -> Unit = {}, val nudge: (Double) -> Unit = {}, val makeFinal: () -> Unit = {}, val trash: (String) -> Unit = {}, val record: (Long) -> Unit = {}, val rehearse: () -> Unit = {},
 )
 
 @Composable
@@ -60,6 +60,7 @@ fun TakesScreen(ui: TakesUi, clock: State<Long>, a: TakesActions, video: @Compos
         Column(Modifier.fillMaxSize()) {
             Encabezado(v.name, a.back)
             Vacio(v.initial, "Cantá la primera", "Podés grabar todas las tomas que quieras: ninguna pisa a la otra.", Modifier.weight(1f).padding(top = 24.dp))
+            Tecla("Escuchar y ensayar", a.rehearse, Modifier.fillMaxWidth(), glyph = G.EAR, height = 64.dp)
             Banda("Grabar ${v.name}", { a.record(0) }, bg = color, glyph = G.MIC)
         }
         return

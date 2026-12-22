@@ -90,9 +90,11 @@ class RecordingController(private val context: Context, private val repo: SongRe
     private var cameraFailed = false
     private var released = false
     private var run: Run? = null
+    /** Lo último que se está cerrando: el micrófono tiene que quedar libre antes de volver a abrirlo. */
+    private var closing: Job? = null
 
     /** Todo lo de UNA toma. Los campos se tocan en el hilo principal salvo que se aclare. */
-    private inner class Run(val song: Song, val startFrame: Long, val endFrame: Long?, val count: CountIn) {
+    private inner class Run(val song: Song, val startFrame: Long, val endFrame: Long?, val count: CountIn, val rehearse: Boolean = false) {
         val id = SongRepository.newId("t")
         val sr = song.sampleRate
         /** Frame de la canción en el que arranca el stream de salida (antes de la cuenta). */
@@ -200,22 +202,30 @@ class RecordingController(private val context: Context, private val repo: SongRe
      * Con [endFrame] graba solo ese fragmento: la guía se apaga ahí, el micrófono sigue ~1 s más y la
      * toma se guarda sola, recortada a [startFrame, endFrame + 0,4 s].
      */
-    fun start(startFrame: Long, preset: GuidePreset, countInBeats: Int, metronome: Boolean, endFrame: Long? = null) {
+    fun start(startFrame: Long, preset: GuidePreset, countInBeats: Int, metronome: Boolean, endFrame: Long? = null) = begin(startFrame, preset, countInBeats, metronome, endFrame, false)
+
+    /**
+     * Lo mismo que [start] pero sin grabar: ni cámara, ni archivos, ni toma. Suena una vuelta, se ve la
+     * afinación en vivo y al final deja el resultado en [RecState.lap] y vuelve a IDLE.
+     */
+    fun rehearse(startFrame: Long, preset: GuidePreset, countInBeats: Int, metronome: Boolean, endFrame: Long? = null) = begin(startFrame, preset, countInBeats, metronome, endFrame, true)
+
+    private fun begin(startFrame: Long, preset: GuidePreset, countInBeats: Int, metronome: Boolean, endFrame: Long?, rehearse: Boolean) {
         if (released || run != null || _state.value.phase == RecPhase.SAVING) return
         fun refuse(msg: String) = _state.update { it.copy(phase = RecPhase.ERROR, error = msg, saved = null) }
         val song = repo.get(songId) ?: return refuse("La canción ya no existe")
         if (!VocalRecorder.hasPermission(app)) return refuse(VocalRecorder.MSG_NO_MIC)
-        if (!cameraFailed && app.checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED)
+        if (!rehearse && !cameraFailed && app.checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED)
             return refuse("Falta el permiso de cámara. Activalo en los ajustes de la app.")
-        if (!cameraFailed && capture == null) return refuse("La cámara todavía no está lista. Probá de nuevo en un segundo.")
-        if (repo.takesDir(songId).usableSpace < MIN_FREE) return refuse("Queda muy poco espacio en el teléfono (hacen falta al menos 300 MB). Liberá espacio y volvé a intentar.")
+        if (!rehearse && !cameraFailed && capture == null) return refuse("La cámara todavía no está lista. Probá de nuevo en un segundo.")
+        if (!rehearse && repo.takesDir(songId).usableSpace < MIN_FREE) return refuse("Queda muy poco espacio en el teléfono (hacen falta al menos 300 MB). Liberá espacio y volvé a intentar.")
         val sr = song.sampleRate
         val from = startFrame.coerceIn(0, song.lengthFrames)
         val end = endFrame?.coerceAtMost(song.lengthFrames)?.takeIf { it < song.lengthFrames }
         if ((end ?: song.lengthFrames) - from < sr / 2) return refuse("El fragmento es demasiado corto")
 
         val beats = SongTracks.beatsOf(song)
-        val r = Run(song, from, end, CountIn.of(from, sr, beats, countInBeats.coerceIn(0, 16)))
+        val r = Run(song, from, end, CountIn.of(from, sr, beats, countInBeats.coerceIn(0, 16)), rehearse)
         run = r
         _state.update {
             it.copy(phase = RecPhase.PREPARING, countdown = 0, positionFrames = from, level = 0f, pitch = null, saved = null, error = null,
@@ -230,8 +240,9 @@ class RecordingController(private val context: Context, private val repo: SongRe
 
     private suspend fun prepare(r: Run, preset: GuidePreset, metronome: Boolean) {
         val tracks = withContext(Dispatchers.Default) { guide(r, preset, metronome) }
+        closing?.join()
         check(r.guard.acquire()) { "Otra app está usando el audio (¿una llamada?). Cerrala y volvé a intentar." }
-        val vc = capture
+        val vc = if (r.rehearse) null else capture
         if (vc != null) {
             r.recording = vc.output.prepareRecording(app, FileOutputOptions.Builder(r.video).build()).start(main) { e -> onVideo(r, e) }
             check(withTimeoutOrNull(6000) { r.videoStarted.await() } == true) { "La cámara no arrancó. Cerrá otras apps que la usen y volvé a intentar." }
@@ -240,7 +251,7 @@ class RecordingController(private val context: Context, private val repo: SongRe
         if (Routes.calibrated(r.route) == null) r.warnings += TakeWarnings.NOT_CALIBRATED
         if (!r.route.isHeadphones) r.warnings += TakeWarnings.NO_HEADPHONES
 
-        val rec = VocalRecorder(app, r.sr, r.vocal)
+        val rec = VocalRecorder(app, r.sr, if (r.rehearse) null else r.vocal)
         val tracker = PitchTracker(r.sr)
         rec.listeners.add { s, n, first ->
             val pk = VocalRecorder.peak(s, n)
@@ -255,7 +266,7 @@ class RecordingController(private val context: Context, private val repo: SongRe
         withContext(Dispatchers.IO) {
             rec.start()
             // Desde acá, si la app muere, la voz se recupera al volver a abrirla.
-            repo.writePending(songId, PendingTake(voiceId, pendingTake(r, r.zero, r.zero * 1000.0 / r.sr)))
+            if (!r.rehearse) repo.writePending(songId, PendingTake(voiceId, pendingTake(r, r.zero, r.zero * 1000.0 / r.sr)))
         }
         check(r.recording == null || !r.videoDone.isCompleted) { "La cámara se detuvo. Volvé a intentar." }
         val engine = MixEngine(r.sr, tracks, r.zero, r.until, tailFrames = r.sr * 4L, endFade = if (r.endFrame != null) r.sr * 80 / 1000 else 0)
@@ -264,7 +275,7 @@ class RecordingController(private val context: Context, private val repo: SongRe
             r.sr, render = engine::render, onClose = engine::close,
             onEnd = { ok, e -> if (e != null) Log.e(TAG, "salida", e); main.execute { if (ok) finish(r, tail = false) else interrupted(r, TakeWarnings.AUDIO_FAILED) } },
         ).start()
-        _state.update { it.copy(phase = if (r.count.beatsMs.isEmpty()) RecPhase.RECORDING else RecPhase.COUNT_IN, countdown = r.count.beatsMs.size, positionFrames = r.zero) }
+        _state.update { it.copy(phase = if (r.rehearse) RecPhase.REHEARSING else if (r.count.beatsMs.isEmpty()) RecPhase.RECORDING else RecPhase.COUNT_IN, countdown = r.count.beatsMs.size, positionFrames = r.zero) }
     }
 
     /** Guía según el preset + clicks de la cuenta previa + la nota de entrada si no se la va a oír antes. */
@@ -315,10 +326,10 @@ class RecordingController(private val context: Context, private val repo: SongRe
             val pos = r.heardPosition()
             val counting = pos < r.startFrame && r.count.beatsMs.isNotEmpty()
             _state.update {
-                it.copy(phase = if (counting) RecPhase.COUNT_IN else RecPhase.RECORDING, countdown = if (counting) r.count.remaining(pos * 1000.0 / r.sr) else 0,
+                it.copy(phase = if (r.rehearse) RecPhase.REHEARSING else if (counting) RecPhase.COUNT_IN else RecPhase.RECORDING, countdown = if (counting) r.count.remaining(pos * 1000.0 / r.sr) else 0,
                     positionFrames = pos, level = r.level, pitch = r.pitch)
             }
-            if (!r.pendingUpdated && (r.rec?.framesRead ?: 0) > r.sr * 4L) {
+            if (!r.rehearse && !r.pendingUpdated && (r.rec?.framesRead ?: 0) > r.sr * 4L) {
                 // Ya hay marcas de sobra: dejar la toma pendiente con su ubicación real.
                 r.pendingUpdated = true
                 val play = r.out?.clock?.line(); val rec = r.rec
@@ -384,7 +395,7 @@ class RecordingController(private val context: Context, private val repo: SongRe
     /** Termina y guarda. Durante la preparación o la cuenta previa, cancela (no hay nada que guardar). */
     fun stop() {
         val r = run ?: return
-        if (_state.value.phase == RecPhase.RECORDING) finish(r, tail = true) else discard()
+        if (_state.value.phase == RecPhase.RECORDING || _state.value.phase == RecPhase.REHEARSING) finish(r, tail = true) else discard()
     }
 
     /** Corta sin guardar. Si ya está guardando o guardada no hace nada (para eso está la papelera). */
@@ -396,7 +407,7 @@ class RecordingController(private val context: Context, private val repo: SongRe
         r.out?.stop()
         r.guard.release()
         _state.update { it.copy(phase = if (message == null) RecPhase.IDLE else RecPhase.ERROR, error = message, countdown = 0, level = 0f, pitch = null, positionFrames = r.startFrame) }
-        App.scope.launch(NonCancellable) {
+        closing = App.scope.launch(NonCancellable) {
             // Puede estar abriendo el micrófono en este instante: esperar a que suelte antes de cerrarlo.
             r.job?.cancelAndJoin()
             r.out?.stop()
@@ -404,12 +415,49 @@ class RecordingController(private val context: Context, private val repo: SongRe
             r.guard.release()
             withContext(Dispatchers.IO) { r.rec?.stop() }
             if (r.recording != null) withTimeoutOrNull(8000) { r.videoDone.await() }
-            withContext(Dispatchers.IO) { repo.deleteTakeFiles(songId, r.id) }
+            if (!r.rehearse) withContext(Dispatchers.IO) { repo.deleteTakeFiles(songId, r.id) }
         }
     }
 
+    /** Cierra la vuelta de ensayo y cuenta cómo salió. No toca el disco. */
+    private fun endLap(r: Run) {
+        // El cálculo va antes de cerrar: necesita los relojes de la salida y del micrófono.
+        val tuning = runCatching { lapTuning(r) }.onFailure { Log.w(TAG, "vuelta sin medir", it) }.getOrNull()
+        run = null
+        closing = App.scope.launch(NonCancellable) {
+            r.job?.cancelAndJoin()
+            r.out?.stop()
+            withContext(Dispatchers.IO) { r.rec?.stop() }
+        }
+        // El foco se suelta con demora: si no, entre vuelta y vuelta vuelve a sonar la música de otra app.
+        App.scope.launch(NonCancellable) { delay(3000); r.guard.release() }
+        _state.update { it.copy(phase = RecPhase.IDLE, countdown = 0, level = 0f, pitch = null, positionFrames = r.startFrame, error = null, lap = Lap((it.lap?.number ?: 0) + 1, tuning)) }
+    }
+
+    private fun lapTuning(r: Run): Int? {
+        // Al aire, el micrófono escucha la guía y se pondría un 100 a sí misma.
+        if (!r.route.isHeadphones) return null
+        val out = r.out ?: return null; val rec = r.rec ?: return null; val sr = r.sr
+        val now = System.nanoTime()
+        val play = out.clock.line() ?: StreamClock.Line(now, out.clock.live(now), sr / 1e9, 0)
+        val take = pendingTake(r, TakeSync.audioStartFrame(play, rec.line(), r.zero, rec.framesRead), 0.0)
+        val from = (r.startFrame * 1000 / sr).toInt(); val to = (min(r.until, r.heardPosition()) * 1000 / sr).toInt()
+        val curve = curve(r, take, from, to)
+        val part = r.song.voice(voiceId)?.let { r.song.partOf(it) } ?: return null
+        return if (to - from < 1500 || !sung(curve)) null else Tuning.score(part, take.transpose, curve, from, to)
+    }
+
+    /** Lo cantado, en tiempos de la canción. */
+    private fun curve(r: Run, take: Take, fromMs: Int, toMs: Int): List<Pair<Int, Float>> {
+        val off = take.audioOffsetFrames(r.sr)
+        return synchronized(r.curveFrame) { r.curveFrame.indices.map { ((off + r.curveFrame[it]) * 1000 / r.sr).toInt() to r.curveMidi[it] } }.filter { it.first in fromMs..toMs }
+    }
+    /** Sin voz no hay afinación que medir: un «0 %» sería mentira. */
+    private fun sung(curve: List<Pair<Int, Float>>) = curve.count { it.second.isFinite() && it.second > 0f } >= 20
+
     private fun finish(r: Run, tail: Boolean) {
         if (!r.closing.compareAndSet(false, true)) return
+        if (r.rehearse) { endLap(r); return }
         _state.update { it.copy(phase = RecPhase.SAVING, countdown = 0, level = 0f, pitch = null) }
         // De acá en más nada depende de la pantalla.
         App.scope.launch(NonCancellable) {
@@ -463,14 +511,10 @@ class RecordingController(private val context: Context, private val repo: SongRe
             if (peak < SILENT_PEAK) r.warnings += TakeWarnings.SILENT
             if (r.clipped > 5) r.warnings += TakeWarnings.CLIPPED
 
-            val off = take.audioOffsetFrames(sr)
-            val curve = synchronized(r.curveFrame) { r.curveFrame.indices.map { ((off + r.curveFrame[it]) * 1000 / sr).toInt() to r.curveMidi[it] } }
-                .filter { it.first >= r.startFrame * 1000 / sr && it.first <= (take.outFrame ?: r.song.lengthFrames) * 1000 / sr }
+            val curve = curve(r, take, (r.startFrame * 1000 / sr).toInt(), ((take.outFrame ?: r.song.lengthFrames) * 1000 / sr).toInt())
             runCatching { PitchCurve.write(PitchCurve.file(repo.takesDir(songId), r.id), curve) }
             val part = r.song.voice(voiceId)?.let { r.song.partOf(it) }
-            // Sin voz no hay afinación que medir: un «0 %» sería mentira.
-            val sung = curve.count { it.second.isFinite() && it.second > 0f } >= 20
-            val tuning = if (part == null || !sung) null else runCatching {
+            val tuning = if (part == null || !sung(curve)) null else runCatching {
                 Tuning.score(part, take.transpose, curve, (a * 1000 / sr).toInt(), (take.effectiveOut(sr, r.song.lengthFrames) * 1000 / sr).toInt())
             }.getOrNull()
 
@@ -499,7 +543,7 @@ class RecordingController(private val context: Context, private val repo: SongRe
     fun release() {
         if (released) return
         val r = run
-        stop()
+        if (r?.rehearse == true) discard() else stop()
         released = true
         val p = provider
         // Solo lo propio: otra pantalla puede haber abierto ya la cámara para otra voz.

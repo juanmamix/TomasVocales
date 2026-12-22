@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -58,7 +59,7 @@ class SongActions(
     val setKey: (Int) -> Unit = {}, val setOctave: (String, Int) -> Unit = { _, _ -> }, val applyFit: () -> Unit = {}, val measureRange: () -> Unit = {},
     val addVoice: (String, String) -> Unit = { _, _ -> }, val editVoice: (Voice) -> Unit = {}, val removeVoice: (String) -> Unit = {}, val move: (String, Int) -> Unit = { _, _ -> },
     val duplicateVoice: (String) -> Unit = {}, val pasteLyrics: (String) -> Unit = {}, val youtube: () -> Unit = {}, val addTracks: () -> Unit = {}, val separate: () -> Unit = {},
-    val transcribe: (String) -> Unit = {}, val parts: () -> Unit = {}, val whole: () -> Unit = {}, val cancelJob: () -> Unit = {}, val dismissJob: () -> Unit = {}, val exportMidi: () -> Unit = {},
+    val transcribe: (String) -> Unit = {}, val parts: () -> Unit = {}, val whole: () -> Unit = {}, val cancelJob: () -> Unit = {}, val dismissJob: () -> Unit = {}, val exportMidi: () -> Unit = {}, val findLyrics: () -> Unit = {},
 )
 
 @Composable
@@ -77,7 +78,7 @@ fun SongScreen(ui: SongUi, clock: State<Long>, a: SongActions) {
             if (s.score != null || s.sources.isNotEmpty()) Tecla(if (s.transpose == 0) "Tono" else "Tono %+d".format(s.transpose), { key = true }, glyph = G.KEY)
             GlyphButton(G.MORE, "Más opciones", { menu = true })
         }
-        if (s.voices.isNotEmpty()) Row(Modifier.fillMaxWidth().height(52.dp).background(if (s.focus != null) Ink.alta else Ink.superficie).clickable(onClick = a.parts).padding(start = Margen), verticalAlignment = Alignment.CenterVertically) {
+        if (s.voices.isNotEmpty()) Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).background(if (s.focus != null) Ink.alta else Ink.superficie).clickable(onClick = a.parts).padding(start = Margen), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 T(s.focus?.name ?: "Toda la canción", Tipo.fila, maxLines = 1)
                 T(s.focus?.let { "${reloj(it.inMs)} a ${reloj(it.outMs)}" } ?: "Tocá para cantar solo una parte", Tipo.dato, maxLines = 1)
@@ -86,7 +87,7 @@ fun SongScreen(ui: SongUi, clock: State<Long>, a: SongActions) {
             if (s.focus != null) GlyphButton(G.CLOSE, "Volver a toda la canción", a.whole) else Spacer(Modifier.width(Margen))
         }
         ui.job?.let { JobLine(it, a.cancelJob, a.dismissJob) }
-        if (ui.lines.isNotEmpty()) Letra(ui.lines, clock, Ink.texto, Modifier.fillMaxWidth().padding(horizontal = Margen).padding(top = 14.dp).height(84.dp))
+        if (ui.lines.isNotEmpty()) Letra(ui.lines, clock, Ink.texto, Modifier.fillMaxWidth().padding(horizontal = Margen).padding(top = 14.dp).height(92.dp * androidx.compose.ui.platform.LocalDensity.current.fontScale.coerceAtLeast(1f)))
         LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             if (s.voices.isEmpty()) item {
                 Vacio("V", "Todavía no hay voces", "Sumá las que quieras grabar. Si tenés un MIDI o una partitura, cada pista puede ser una voz.", Modifier.padding(top = 16.dp))
@@ -118,6 +119,7 @@ fun SongScreen(ui: SongUi, clock: State<Long>, a: SongActions) {
     if (key) KeySheet(ui, a) { key = false }
     if (menu) Hoja({ menu = false }, s.title) {
         Opcion("Escuchar la original en YouTube", { menu = false; a.youtube() }, G.YOUTUBE, s.youtube?.title?.ifBlank { null } ?: "Pegá el link del video oficial")
+        Opcion("Buscar la letra", { menu = false; a.findLyrics() }, detail = "Muchas vienen con el tiempo de cada renglón")
         Opcion("Pegar la letra", { menu = false; lyrics = true }, detail = "La reparto en sílabas sobre las notas")
         Opcion("Sumar pistas", { menu = false; a.addTracks() }, G.PLUS, "MIDI, partitura o audio")
         if (s.sources.any { it.role == com.juanmamix.tomasvocales.data.SourceRole.BASE }) Opcion("Separar voz e instrumentos", { menu = false; a.separate() }, detail = "En el teléfono, sin subir nada")
@@ -264,7 +266,7 @@ private fun VoiceSheet(s: Song, v: Voice, a: SongActions, close: () -> Unit) {
 @Composable
 private fun AddVoiceSheet(s: Song, a: SongActions, close: () -> Unit) {
     var name by remember { mutableStateOf("") }
-    Hoja(close, "Agregar voz") {
+    Hoja(close, "Agregar voz", pie = { Banda("Agregar", { a.addVoice(name.trim(), name.trim().take(1).uppercase()); close() }, enabled = name.isNotBlank()) }) {
         val sug = listOf("Soprano" to "S", "Mezzo" to "Mz", "Contralto" to "C", "Tenor" to "T", "Barítono" to "Br", "Bajo" to "B", "Percusión" to "P").filter { (n, _) -> s.voices.none { it.name == n } }
         for (row in sug.chunked(2)) Row(Modifier.fillMaxWidth().padding(horizontal = Margen, vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             row.forEach { (n, i) -> Tecla(n, { a.addVoice(n, i); close() }, Modifier.weight(1f)) }
@@ -273,18 +275,16 @@ private fun AddVoiceSheet(s: Song, a: SongActions, close: () -> Unit) {
         Spacer(Modifier.height(16.dp))
         Campo(name, { name = it }, "U otro nombre", Modifier.padding(horizontal = Margen))
         Spacer(Modifier.height(20.dp))
-        Banda("Agregar", { a.addVoice(name.trim(), name.trim().take(1).uppercase()); close() }, enabled = name.isNotBlank())
     }
 }
 
 @Composable
 private fun LyricsSheet(a: SongActions, close: () -> Unit) {
     var text by remember { mutableStateOf("") }
-    Hoja(close, "La letra") {
+    Hoja(close, "La letra", pie = { Banda("Poner la letra", { a.pasteLyrics(text); close() }, enabled = text.isNotBlank()) }) {
         T("Un renglón por frase. Si pegás un .lrc con tiempos, los respeto.", Tipo.cuerpo, Modifier.padding(horizontal = Margen), Ink.tenue)
         Spacer(Modifier.height(12.dp))
         Campo(text, { text = it }, "Letra", Modifier.padding(horizontal = Margen), lines = 7)
         Spacer(Modifier.height(20.dp))
-        Banda("Poner la letra", { a.pasteLyrics(text); close() }, enabled = text.isNotBlank())
     }
 }

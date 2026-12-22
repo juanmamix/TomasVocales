@@ -4,7 +4,11 @@ import com.juanmamix.tomasvocales.audio.AudioRoute
 import com.juanmamix.tomasvocales.audio.PitchReading
 import com.juanmamix.tomasvocales.data.Take
 
-enum class RecPhase { IDLE, PREPARING, COUNT_IN, RECORDING, SAVING, SAVED, ERROR }
+/** REHEARSING: suena la voz y se mide la afinación, pero no se graba nada. */
+enum class RecPhase { IDLE, PREPARING, COUNT_IN, RECORDING, SAVING, SAVED, ERROR, REHEARSING }
+
+/** Resultado de una vuelta de ensayo. [tuning] null: no se cantó lo suficiente, o no hay cómo medirlo. */
+data class Lap(val number: Int, val tuning: Int?)
 
 data class RecState(
     val phase: RecPhase = RecPhase.IDLE,
@@ -19,6 +23,8 @@ data class RecState(
     val calibrated: Boolean = false,
     /** Última toma guardada (en SAVED). */
     val saved: Take? = null,
+    /** Última vuelta de ensayo completa. */
+    val lap: Lap? = null,
     val error: String? = null,
 )
 

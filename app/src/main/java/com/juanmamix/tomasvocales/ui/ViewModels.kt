@@ -33,6 +33,8 @@ import com.juanmamix.tomasvocales.record.RecPhase
 import com.juanmamix.tomasvocales.record.RecordingController
 import com.juanmamix.tomasvocales.video.Exporter
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -60,6 +62,17 @@ fun linesFor(s: Song, v: Voice?): List<TimedLine> {
     return timed.mapIndexed { i, l ->
         val a = l.startMs!!; val b = (timed.getOrNull(i + 1)?.startMs ?: (a + 5000)).coerceAtMost(a + 12_000)
         TimedLine(a, b, listOf(TimedSyllable(l.text, a, b)))
+    }
+}
+
+/** Pone una letra: con tiempos (LRC) queda por renglón; sin tiempos se reparte en sílabas sobre las notas. */
+fun withLyrics(s: Song, text: String): Song {
+    val score = s.score; val used = s.voices.mapNotNull { it.partId }.toSet()
+    return when {
+        // Las sílabas de las notas tienen prioridad al mostrar: si se eligió la letra con tiempos, se sacan.
+        Regex("\\[\\d+:\\d+").containsMatchIn(text) -> s.copy(lyrics = Lyrics.parseLrc(text), score = score?.copy(parts = score.parts.map { p -> if (p.id in used) p.copy(notes = p.notes.map { it.copy(lyric = null) }) else p }))
+        score == null || s.voices.none { s.partOf(it) != null } -> s.copy(lyrics = text.lines().filter { it.isNotBlank() }.map { LyricLine(it.trim()) })
+        else -> s.copy(score = score.copy(parts = score.parts.map { if (it.id in used) Lyrics.attach(it, text) else it }))
     }
 }
 
@@ -109,17 +122,7 @@ class SongVM(id: String) : PlayerViewModel(id) {
         val i = s.voices.indexOfFirst { it.id == id }; val j = i + by
         if (i < 0 || j !in s.voices.indices) s else s.copy(voices = s.voices.toMutableList().apply { add(j, removeAt(i)) })
     }
-    fun pasteLyrics(text: String) = viewModelScope.launch(Dispatchers.Default) {
-        val lrc = Regex("\\[\\d+:\\d+").containsMatchIn(text)
-        update { s ->
-            val score = s.score
-            when {
-                lrc -> s.copy(lyrics = Lyrics.parseLrc(text))
-                score == null || s.voices.none { s.partOf(it) != null } -> s.copy(lyrics = text.lines().filter { it.isNotBlank() }.map { LyricLine(it.trim()) })
-                else -> { val used = s.voices.mapNotNull { it.partId }.toSet(); s.copy(score = score.copy(parts = score.parts.map { if (it.id in used) Lyrics.attach(it, text) else it })) }
-            }
-        }
-    }
+    fun pasteLyrics(text: String) = viewModelScope.launch(Dispatchers.Default) { update { withLyrics(it, text) } }
 
     fun separate() = Work.separate(songId)
     fun transcribe(voiceId: String) = Work.transcribe(songId, voiceId)
@@ -192,29 +195,57 @@ class RecordVM(id: String, val voiceId: String, val fromMs: Long) : SongViewMode
     val lines = MutableStateFlow(emptyList<TimedLine>())
     /** La estela de la voz. La escribe el hilo principal y la lee el dibujo. */
     val trail = ArrayList<PitchPoint>(4096)
+    /** Ensayando: las vueltas se repiten hasta que la persona corta o se pone a grabar. */
+    val rehearsing = MutableStateFlow(false)
+    /** En el ensayo se arranca oyendo la propia línea, sola; con [backing] se suma el resto. */
+    val backing = MutableStateFlow(false)
 
     init {
+        viewModelScope.launch {
+            ctl.state.map { it.phase to it.lap }.distinctUntilChanged().collectLatest { (p, _) ->
+                if (!rehearsing.value) return@collectLatest
+                if (p == RecPhase.ERROR) rehearsing.value = false
+                // Un respiro entre vueltas, para llegar a leer cómo salió.
+                if (p == RecPhase.IDLE) { delay(900); lap(start.value) }
+            }
+        }
         viewModelScope.launch { val s = song.value; if (s != null) lines.value = withContext(Dispatchers.Default) { linesFor(s, s.voice(voiceId)) } }
         viewModelScope.launch {
             ctl.state.collect { r ->
                 val s = song.value ?: return@collect
                 val p = r.pitch
                 // La lectura describe la ventana que acaba de pasar, no este instante.
-                if (r.phase == RecPhase.RECORDING && p != null) { val ms = (ctl.positionFrames() * 1000 / s.sampleRate - 40).toInt(); if (trail.isEmpty() || ms > trail.last().ms) trail += PitchPoint(ms, p.midi) }
+                if ((r.phase == RecPhase.RECORDING || r.phase == RecPhase.REHEARSING) && p != null) { val ms = (ctl.positionFrames() * 1000 / s.sampleRate - 40).toInt(); if (trail.isEmpty() || ms > trail.last().ms) trail += PitchPoint(ms, p.midi) }
             }
         }
     }
 
     fun ms(): Long {
         val s = song.value ?: return 0
-        val live = ctl.state.value.phase.let { it == RecPhase.RECORDING || it == RecPhase.COUNT_IN || it == RecPhase.SAVING || it == RecPhase.SAVED }
+        val live = ctl.state.value.phase.let { it == RecPhase.RECORDING || it == RecPhase.COUNT_IN || it == RecPhase.SAVING || it == RecPhase.SAVED || it == RecPhase.REHEARSING }
         return if (live) ctl.positionFrames() * 1000 / s.sampleRate else start.value
     }
 
     fun record() {
         val s = song.value ?: return; val v = s.voice(voiceId) ?: return; val st = App.prefs.value
+        if (rehearsing.value || ctl.state.value.phase == RecPhase.REHEARSING) { rehearsing.value = false; ctl.discard() }
         trail.clear()
         ctl.start(start.value * s.sampleRate / 1000, v.guidePreset, st.countInBeats, st.metronome, s.focus?.outMs?.takeIf { it > start.value }?.let(s::msToFrame))
+    }
+    fun rehearse(on: Boolean) {
+        if (on == rehearsing.value) return
+        rehearsing.value = on
+        if (on) lap(start.value) else ctl.stop()
+    }
+    fun backing(on: Boolean) { backing.value = on; if (rehearsing.value) jump(ms()) }
+    /** Seguir ensayando desde otro lado. La vuelta siguiente vuelve al principio del tramo. */
+    fun jump(ms: Long) { if (!rehearsing.value) return; rehearsing.value = false; ctl.discard(); rehearsing.value = true; lap(ms) }
+    private fun lap(fromMs: Long) {
+        val s = song.value ?: return; val st = App.prefs.value
+        trail.clear()
+        val end = s.focus?.outMs?.takeIf { it > start.value }
+        val from = if (fromMs > (end ?: s.durationMs) - 1500) start.value else fromMs
+        ctl.rehearse(from * s.sampleRate / 1000, if (backing.value) GuidePreset.MY_LINE_AND_BASE else GuidePreset.MY_LINE, if (from == start.value) 2 else 0, st.metronome, end?.let(s::msToFrame))
     }
     fun preset(p: GuidePreset) { repo.updateVoice(songId, voiceId) { it.copy(guidePreset = p) } }
     fun makeFinal() { ctl.state.value.saved?.let { t -> repo.updateVoice(songId, voiceId) { it.copy(finalTakeId = t.id) } } }

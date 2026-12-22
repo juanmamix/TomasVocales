@@ -137,4 +137,38 @@ class RecordingFlowTest {
         pump(10000, "limpio") { App.repo.takesDir(s.id).list()!!.isEmpty() }
         assertTrue(App.repo.get(s.id)!!.voice("v")!!.takes.isEmpty())
     }
+
+    private fun auriculares() {
+        val d = org.robolectric.shadows.AudioDeviceInfoBuilder.newBuilder().setType(android.media.AudioDeviceInfo.TYPE_WIRED_HEADPHONES).build()
+        shadowOf(app.getSystemService(android.media.AudioManager::class.java)).setOutputDevices(listOf(d))
+    }
+
+    @Test fun `ensayo con auriculares - mide la vuelta y no deja rastro en el disco`() {
+        shadowOf(app).grantPermissions(Manifest.permission.RECORD_AUDIO); mic(); auriculares()
+        val s = song(); val c = controller(s); val seen = LinkedHashSet<RecPhase>(); var oyo = false
+        c.rehearse(0, GuidePreset.MY_LINE, 0, metronome = false, endFrame = SR * 3L)
+        pump(30000, "vuelta ${c.state.value}") { val st = c.state.value; seen += st.phase; if (st.phase == RecPhase.REHEARSING && st.pitch != null) oyo = true; st.lap != null || st.phase == RecPhase.ERROR }
+        println("fases $seen vuelta ${c.state.value.lap} error ${c.state.value.error}")
+        assertEquals(1, c.state.value.lap?.number); assertEquals(RecPhase.IDLE, c.state.value.phase); assertTrue(oyo)
+        assertTrue("canta justo la nota: ${c.state.value.lap}", c.state.value.lap!!.tuning!! >= 90)
+        assertFalse(RecPhase.RECORDING in seen || RecPhase.SAVING in seen)
+        assertTrue(App.repo.get(s.id)!!.voice("v")!!.takes.isEmpty()); assertTrue(App.repo.takesDir(s.id).list()!!.isEmpty())
+    }
+
+    @Test fun `del ensayo a la toma sin parar antes, y otra vuelta despues`() {
+        shadowOf(app).grantPermissions(Manifest.permission.RECORD_AUDIO); mic()
+        val s = song(); val c = controller(s)
+        c.rehearse(0, GuidePreset.MY_LINE, 0, metronome = false)
+        pump(20000, "ensayando") { c.state.value.phase == RecPhase.REHEARSING && c.state.value.level > .1f }
+        c.discard(); assertEquals(RecPhase.IDLE, c.state.value.phase)
+        c.start(0, GuidePreset.MY_LINE, 0, metronome = false, endFrame = SR * 2L)
+        pump(30000, "guardada ${c.state.value}") { c.state.value.phase.let { it == RecPhase.SAVED || it == RecPhase.ERROR } }
+        assertNotNull(c.state.value.error, c.state.value.saved)
+        c.rehearse(0, GuidePreset.MY_LINE, 0, metronome = false)
+        pump(20000, "ensayando de nuevo") { c.state.value.phase == RecPhase.REHEARSING && c.state.value.level > .1f }
+        c.stop()
+        // Por el parlante el micrófono escucha la guía: no se inventa un puntaje.
+        assertNotNull(c.state.value.lap); assertEquals(null, c.state.value.lap!!.tuning)
+        c.release(); assertEquals(1, App.repo.get(s.id)!!.voice("v")!!.takes.size)
+    }
 }

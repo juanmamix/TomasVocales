@@ -43,6 +43,8 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); receive(intent) }
 
     private fun receive(i: Intent?) {
+        // «Abrir con» desde las descargas o el navegador.
+        if (i?.action == Intent.ACTION_VIEW) { incoming.value = Shared.File(i.data ?: return); return }
         if (i?.action != Intent.ACTION_SEND) return
         val uri = IntentCompat.getParcelableExtra(i, Intent.EXTRA_STREAM, Uri::class.java)
         val yt = i.getStringExtra(Intent.EXTRA_TEXT)?.let { YouTube.parse(it) }

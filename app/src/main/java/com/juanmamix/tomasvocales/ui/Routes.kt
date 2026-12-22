@@ -68,6 +68,7 @@ import com.juanmamix.tomasvocales.jobs.JobKind
 import com.juanmamix.tomasvocales.jobs.JobStatus
 import com.juanmamix.tomasvocales.music.Catalog
 import com.juanmamix.tomasvocales.music.MidiExport
+import com.juanmamix.tomasvocales.net.BuscadorDeLetras
 import com.juanmamix.tomasvocales.record.RecPhase
 import com.juanmamix.tomasvocales.video.TakesPreview
 import com.juanmamix.tomasvocales.video.VideoPreview
@@ -109,10 +110,13 @@ fun AppNav(loading: Boolean) {
                 ruta(R0.CALIBRAR) { Calibrar(nav) }
                 ruta("cancion/{id}") { Cancion(nav, imp, it.s("id")) }
                 ruta("tomas/{id}/{v}") { Tomas(nav, it.s("id"), it.s("v")) }
-                composable("grabar/{id}/{v}?from={from}", listOf(navArgument("from") { type = NavType.LongType; defaultValue = 0L })) { Con(this) { Grabar(nav, it.s("id"), it.s("v"), it.arguments!!.getLong("from")) } }
+                composable("grabar/{id}/{v}?from={from}&ensayo={ensayo}", listOf(navArgument("from") { type = NavType.LongType; defaultValue = 0L }, navArgument("ensayo") { type = NavType.BoolType; defaultValue = false })) { Con(this) { Grabar(nav, it.s("id"), it.s("v"), it.arguments!!.getLong("from"), it.arguments!!.getBoolean("ensayo")) } }
                 ruta("mezcla/{id}") { Mezcla(nav, it.s("id")) }
                 ruta("partes/{id}") { Partes(nav, it.s("id")) }
                 ruta("video/{id}") { Video(nav, it.s("id")) }
+                ruta("buscar?q={q}") { Buscar(nav, it.arguments?.getString("q").orEmpty()) }
+                ruta("letra/{id}") { BuscarLetra(nav, it.s("id")) }
+                ruta("web?u={u}") { Navegador(nav, imp, it.s("u")) }
                 ruta("youtube/{id}") { val id = it.s("id"); val s by App.repo.flow(id).collectAsStateWithLifecycle(App.repo.get(id)); s?.let { x -> YouTubeScreen(x.title, x.youtube, { nav.popBackStack() }, { r -> App.repo.update(id) { c -> c.copy(youtube = r) } }) } }
             }
         }
@@ -198,19 +202,19 @@ private fun Nueva(nav: NavController, imp: ImportViewModel) {
     val stems = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { l -> if (l.isNotEmpty()) imp.openStems(l) { nav.ir(R0.PISTAS) } }
     NewSongScreen(
         { nav.popBackStack() }, { audio.launch(arrayOf("audio/*", "video/mp4", "application/ogg")) }, { stems.launch(arrayOf("audio/*", "application/ogg")) }, { score.launch(SCORE_MIME) },
-        { nav.ir(R0.REPERTORIO) }, { imp.target?.let { nav.popBackStack() } ?: nav.abrir(imp.blank()) }, busy, err,
+        { nav.ir(R0.REPERTORIO) }, { imp.target?.let { nav.popBackStack() } ?: nav.abrir(imp.blank()) }, busy, err, { nav.ir(R0.buscar("")) },
     )
     whole?.let { s -> Separar(s, { notify(); Work.separate(s.id); imp.whole.value = null; nav.abrir(s.id) }, { imp.whole.value = null; nav.abrir(s.id) }) }
 }
 
 /** Después de abrir un audio entero: ¿lo separo? */
 @Composable
-fun Separar(s: Song, yes: () -> Unit, no: () -> Unit) = Hoja(no, "¿Separo la voz?") {
+fun Separar(s: Song, yes: () -> Unit, no: () -> Unit) = Hoja(no, "¿Separo la voz?", pie = { Banda("Separar «${s.title}»", yes) }) {
     val ready = remember { runCatching { ModelStore.isReady(App.context, AiModel.SEPARATION) }.getOrDefault(false) }
     T("Saco la voz por un lado y los instrumentos por otro, y escribo la melodía como notas. Lo hago en el teléfono: puede tardar varios minutos" + (if (ready) "." else ", y la primera vez bajo 30 MB.") + " Podés seguir usando otras apps.", Tipo.cuerpo, Modifier.padding(horizontal = Margen), Ink.tenue)
     T("Si en la grabación ya canta un coro, sale todo el coro junto: para tener cada voz aparte hace falta un MIDI, una partitura o las pistas.", Tipo.dato, Modifier.padding(horizontal = Margen, vertical = 12.dp))
     Tecla("Usarla así como está", no, Modifier.padding(horizontal = Margen - 12.dp), height = 56.dp)
-    Banda("Separar «${s.title}»", yes)
+    Spacer(Modifier.height(8.dp))
 }
 
 @Composable
@@ -230,9 +234,33 @@ private fun Repertorio(nav: NavController, imp: ImportViewModel) {
     val audio = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { u -> if (u != null) imp.openWhole(u) { nav.ir(R0.NUEVA) } }
     CatalogScreen(
         list, on, { nav.popBackStack() }, imp::listenCatalog, { imp.useCatalog(it) { id -> nav.abrir(id) } },
-        { imp.want(it); score.launch(SCORE_MIME) }, { imp.want(it); audio.launch(arrayOf("audio/*", "application/ogg")) },
+        { imp.want(it); score.launch(SCORE_MIME) }, { imp.want(it); audio.launch(arrayOf("audio/*", "application/ogg")) }, { imp.want(it); nav.ir(R0.buscar("${it.title} ${it.artist}")) },
         { runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, YouTube.search("${it.artist} ${it.title} official video"))) } }, busy, err,
     )
+}
+
+@Composable
+private fun Buscar(nav: NavController, q: String) = BuscarScreen(q, false, EstadoLetras.Nada, false, { nav.popBackStack() }, { nav.ir(R0.web(paginaDePrueba ?: it)) }, {}, { _, _ -> })
+
+@Composable
+private fun BuscarLetra(nav: NavController, id: String) {
+    val s by App.repo.flow(id).collectAsStateWithLifecycle(App.repo.get(id)); val song = s ?: return
+    var st by remember { mutableStateOf<EstadoLetras>(EstadoLetras.Nada) }; val scope = rememberCoroutineScope()
+    BuscarScreen(
+        listOf(song.title, song.subtitle).filter { it.isNotBlank() }.joinToString(" "), true, st, song.voices.any { song.partOf(it) != null }, { nav.popBackStack() }, { nav.ir(R0.web(it)) },
+        { q ->
+            st = EstadoLetras.Buscando
+            scope.launch { st = withContext(Dispatchers.IO) { runCatching { BuscadorDeLetras.buscar(q, song.durationMs) } }.fold({ EstadoLetras.Listo(it) }, { EstadoLetras.Falla(it.message ?: "No pude buscar") }) }
+        },
+        { l, timed -> App.scope.launch(Dispatchers.Default) { App.repo.update(id) { withLyrics(it, if (timed) l.synced!! else l.plain.orEmpty()) } }; nav.popBackStack() },
+    )
+}
+
+@Composable
+private fun Navegador(nav: NavController, imp: ImportViewModel, url: String) {
+    val busy by imp.busy.collectAsStateWithLifecycle(); val err by imp.error.collectAsStateWithLifecycle()
+    DisposableEffect(Unit) { imp.error.value = null; onDispose { } }
+    NavegadorScreen(url, busy, err, { nav.popBackStack() }) { u, agent, cookie, referer, disp -> imp.fromWeb(u, agent, cookie, referer, disp, { nav.ir(R0.PISTAS) }, { nav.ir(R0.PISTAS) }) }
 }
 
 @Composable
@@ -267,10 +295,12 @@ private fun Cancion(nav: NavController, imp: ImportViewModel, id: String) {
         applyFit = vm::applyFit, measureRange = { nav.ir(R0.RANGO) }, addVoice = vm::addVoice, editVoice = { v -> vm.update { s -> s.copy(voices = s.voices.map { if (it.id == v.id) it.copy(name = v.name, initial = v.initial, colorIndex = v.colorIndex) else it }) } },
         removeVoice = vm::removeVoice, move = vm::move, duplicateVoice = vm::duplicateVoice, pasteLyrics = { vm.pasteLyrics(it) }, youtube = { nav.ir(R0.youtube(id)) }, addTracks = { add = true },
         separate = { notify(); vm.separate() }, transcribe = { notify(); vm.transcribe(it) }, parts = { nav.ir(R0.partes(id)) }, whole = { vm.update { com.juanmamix.tomasvocales.data.Songs.focus(it, null) } }, cancelJob = { u.job?.let { App.jobs.cancel(it.id) } }, dismissJob = { u.job?.let { App.jobs.dismiss(it.id) } },
+        findLyrics = { nav.ir(R0.letra(id)) },
         exportMidi = { midi.launch(u.song.title.replace(Regex("[^\\p{L}\\p{N} _-]"), "") + ".mid") },
     ))
     if (fail != null) Hoja({ vm.failure.value = null }, "No suena") { T(fail!!, Tipo.cuerpo, Modifier.padding(Margen)) }
     if (add) Hoja({ add = false }, "Sumar pistas") {
+        Opcion("Buscar en internet", { add = false; imp.reset(id); nav.ir(R0.buscar(listOf(u.song.title, u.song.subtitle).filter { it.isNotBlank() }.joinToString(" "))) }, G.PLUS, "MIDI, partituras y pistas")
         Opcion("Un MIDI o una partitura", { add = false; score.launch(SCORE_MIME) }, detail = ".mid, .kar o MusicXML")
         Opcion("Audios", { add = false; stems.launch(arrayOf("audio/*", "application/ogg")) }, detail = "La base, o una voz por archivo")
         Spacer(Modifier.height(16.dp))
@@ -280,28 +310,33 @@ private fun Cancion(nav: NavController, imp: ImportViewModel, id: String) {
 }
 
 @Composable
-private fun Grabar(nav: NavController, id: String, voice: String, from: Long) {
+private fun Grabar(nav: NavController, id: String, voice: String, from: Long, ensayo: Boolean) {
     val vm = viewModel { RecordVM(id, voice, from) }
     val s by vm.song.collectAsStateWithLifecycle(); val rec by vm.ctl.state.collectAsStateWithLifecycle(); val st by App.prefs.settings.collectAsStateWithLifecycle()
+    val ens by vm.rehearsing.collectAsStateWithLifecycle(); val bk by vm.backing.collectAsStateWithLifecycle()
     val start by vm.start.collectAsStateWithLifecycle(); val lines by vm.lines.collectAsStateWithLifecycle()
     val (ok, ask) = permisos(Manifest.permission.CAMERA, Manifest.permission.RECORD_AUDIO)
     LaunchedEffect(Unit) { if (!ok) ask() }
+    // Quien entró a ensayar no tiene que tocar otra vez. Una sola: al volver de otra pantalla no arranca solo.
+    var pendiente by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(ensayo) }
+    LaunchedEffect(ok) { if (ok && pendiente) { pendiente = false; vm.rehearse(true) } }
     val song = s ?: return; val v = song.voice(voice) ?: return
     val owner = LocalLifecycleOwner.current
     val live = rec.phase != RecPhase.IDLE && rec.phase != RecPhase.ERROR
     NoApagar(true)
     // Si la app se va a segundo plano, la toma se cierra y se guarda: la cámara se corta igual.
     DisposableEffect(owner) {
-        val o = androidx.lifecycle.LifecycleEventObserver { _, e -> if (e == androidx.lifecycle.Lifecycle.Event.ON_STOP) when (vm.ctl.state.value.phase) { RecPhase.RECORDING -> vm.ctl.stop(); RecPhase.COUNT_IN, RecPhase.PREPARING -> vm.ctl.discard(); else -> {} } }
+        val o = androidx.lifecycle.LifecycleEventObserver { _, e -> if (e == androidx.lifecycle.Lifecycle.Event.ON_STOP) when (vm.ctl.state.value.phase) { RecPhase.RECORDING -> vm.ctl.stop(); RecPhase.COUNT_IN, RecPhase.PREPARING, RecPhase.REHEARSING -> { vm.rehearsing.value = false; vm.ctl.discard() }; else -> {} } }
         owner.lifecycle.addObserver(o); onDispose { owner.lifecycle.removeObserver(o) }
     }
     fun tomas() { nav.navigate(R0.tomas(id, voice)) { popUpTo(R0.cancion(id)) { inclusive = false }; popUpTo("cancion/{id}") } }
     val clock = rememberClock(live) { vm.ms() }
     LaunchedEffect(start) { if (!live) (clock as? androidx.compose.runtime.MutableLongState)?.longValue = start }
-    RecordScreen(RecordUi(song, v, rec, lines, v.guidePreset, st.metronome, st.countInBeats, start, ok), clock, { vm.trail }, RecordActions(
+    RecordScreen(RecordUi(song, v, rec, lines, v.guidePreset, st.metronome, st.countInBeats, start, ok, ens, bk), clock, { vm.trail }, RecordActions(
         back = { nav.popBackStack() }, start = vm::record, stop = vm.ctl::stop, discard = vm.ctl::discard, preset = vm::preset,
         metronome = { m -> App.prefs.update { it.copy(metronome = m) } }, countIn = { n -> App.prefs.update { it.copy(countInBeats = n) } }, from = { vm.start.value = it },
         calibrate = { nav.ir(R0.CALIBRAR) }, askPermission = ask, listen = ::tomas, again = vm::record, makeFinal = { vm.makeFinal(); nav.popBackStack() },
+        rehearse = vm::rehearse, backing = vm::backing, jump = vm::jump,
     )) { m ->
         val ctx = LocalContext.current
         val view = remember { PreviewView(ctx).apply { implementationMode = PreviewView.ImplementationMode.COMPATIBLE; scaleType = PreviewView.ScaleType.FILL_CENTER } }
@@ -356,6 +391,7 @@ private fun Tomas(nav: NavController, id: String, voice: String) {
         back = { nav.popBackStack() }, side = vm::side, assign = vm::assign, play = vm::playPause, seek = vm::seek, guide = vm::guide, loop = vm::loop, trim = vm::trim, resetTrim = vm::resetTrim, autoTrim = vm::autoTrim,
         markIn = vm::markIn, markOut = vm::markOut, nudge = vm::nudge, makeFinal = vm::makeFinal, trash = vm::trash,
         record = { from -> nav.navigate(R0.grabar(id, voice, from)) { popUpTo("tomas/{id}/{v}") { inclusive = true } } },
+        rehearse = { nav.navigate(R0.grabar(id, voice, 0, true)) { popUpTo("tomas/{id}/{v}") { inclusive = true } } },
     )) { m ->
         val tr = t; val pair = listOfNotNull(u.a?.takeIf { it.hasVideo }?.id, u.b?.takeIf { it.hasVideo }?.id).distinct()
         if (tr != null && pair.isNotEmpty()) Superficie<TakesPreview>(tr to pair.toSet(), u.song, m, { VideoPreviews.takes(App.context, App.repo, u.song, voice, pair, tr) }) { p -> u.active?.takeIf { it.hasVideo }?.let { p.show(it.id) } }
@@ -422,7 +458,7 @@ private fun Calibrar(nav: NavController) {
     PauseOnLeave { test.stop() }; NoApagar(st.running)
     var measured by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(st.latencyMs) { val l = st.latencyMs; val k = measured; if (l != null && k != null) App.prefs.update { it.copy(latencyByRoute = it.latencyByRoute + (k to l)) } }
-    CalibrateScreen(st, route?.label, route?.isHeadphones == true, route?.let { s.latencyByRoute[it.key] }, s.cameraDelayMs, { nav.popBackStack() }, { if (ok) { measured = route?.key; test.start() } else ask() }, { test.stop() }) { d -> App.prefs.update { it.copy(cameraDelayMs = d.coerceIn(-300.0, 500.0)) } }
+    CalibrateScreen(st, route?.label, route?.isHeadphones == true, route?.let { s.latencyByRoute[it.key] }, s.cameraDelayMs, { nav.popBackStack() }, { touch -> if (ok || touch) { measured = route?.key; test.start(touch) } else ask() }, { test.stop() }, test::tap) { d -> App.prefs.update { it.copy(cameraDelayMs = d.coerceIn(-300.0, 500.0)) } }
 }
 
 @Composable

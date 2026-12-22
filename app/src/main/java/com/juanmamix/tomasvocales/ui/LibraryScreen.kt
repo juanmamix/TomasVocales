@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -68,7 +69,7 @@ fun LibraryScreen(items: List<LibraryItem>, hasRange: Boolean, loading: Boolean,
                 }
             }
         }
-        Row(Modifier.fillMaxWidth().height(56.dp).background(Ink.superficie).tocar(a.catalog).padding(horizontal = Margen), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).background(Ink.superficie).tocar(a.catalog).padding(horizontal = Margen), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
             T("Repertorio para cantar ya", Tipo.fila, Modifier.weight(1f)); Glyph(G.MIC, Ink.tenue, 20.dp)
         }
         Banda("Nueva canción", a.new, glyph = G.PLUS)
@@ -83,10 +84,9 @@ fun LibraryScreen(items: List<LibraryItem>, hasRange: Boolean, loading: Boolean,
     }
     rename?.let { s ->
         var name by remember(s.id) { mutableStateOf(s.title) }
-        Hoja({ rename = null }, "Renombrar") {
+        Hoja({ rename = null }, "Renombrar", pie = { Banda("Guardar", { a.rename(s.id, name.trim()); rename = null }, enabled = name.isNotBlank()) }) {
             Campo(name, { name = it }, "Nombre", Modifier.padding(horizontal = Margen))
             Spacer(Modifier.height(20.dp))
-            Banda("Guardar", { a.rename(s.id, name.trim()); rename = null }, enabled = name.isNotBlank())
         }
     }
     delete?.let { (id, name) -> Confirmar("¿Borrar $name?", "Se borran la guía y todas las tomas. No se puede deshacer.", "Borrar", { a.delete(id) }, { delete = null }, danger = true) }

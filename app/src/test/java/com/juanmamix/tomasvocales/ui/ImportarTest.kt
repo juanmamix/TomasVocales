@@ -57,6 +57,12 @@ class ImportarTest {
         }
     }
 
+    @Test fun laLetraConTiemposReemplazaALasSilabasYLaPlanaSeReparte() {
+        val s = Song("x", title = "x", lengthFrames = 1, createdAt = 0, score = Catalog.score("noche-de-paz"), voices = Catalog.score("noche-de-paz").parts.mapIndexed { i, p -> Voice("v$i", p.name, "$i", i, p.id) })
+        val t = withLyrics(s, "[00:01.00]la la\n[00:03.00]le le"); assertEquals(listOf("la la", "le le"), linesFor(t, t.voices[0]).map { it.text }); assertEquals(1000, linesFor(t, null)[0].startMs)
+        val p = withLyrics(t, "ma-ma ma-ma\npa-pa"); assertTrue(p.voices.all { v -> p.partOf(v)!!.notes.any { it.lyric != null } }); assertTrue(linesFor(p, p.voices[1])[0].text.startsWith("mama"))
+    }
+
     @Test fun unZipCualquieraNoEntra() {
         App.repo.loadAll()
         val z = ByteArrayOutputStream().also { o -> java.util.zip.ZipOutputStream(o).use { it.putNextEntry(java.util.zip.ZipEntry("../../fuera.txt")); it.write(1); it.closeEntry() } }.toByteArray()

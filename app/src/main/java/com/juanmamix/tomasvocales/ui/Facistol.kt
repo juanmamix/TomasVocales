@@ -24,6 +24,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.remember
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import com.juanmamix.tomasvocales.R
 
 /**
@@ -78,7 +82,14 @@ val Margen = 20.dp
 @Composable
 fun FacistolTheme(content: @Composable () -> Unit) {
     CompositionLocalProvider(LocalIndication provides ripple(color = Ink.texto)) {
-        Box(Modifier.fillMaxSize().background(Ink.fondo)) { content() }
+        val hojas = remember { mutableStateListOf<HojaAbierta>() }
+        CompositionLocalProvider(LocalHojas provides hojas) {
+            Box(Modifier.fillMaxSize().background(Ink.fondo)) {
+                // Con una hoja abierta, lo de atrás no existe para el lector de pantalla.
+                Box(Modifier.fillMaxSize().then(if (hojas.isNotEmpty()) Modifier.clearAndSetSemantics { } else Modifier)) { content() }
+                for (h in hojas) key(h) { HojaVista(h) }
+            }
+        }
     }
 }
 

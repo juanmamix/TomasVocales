@@ -1,5 +1,8 @@
 package com.juanmamix.tomasvocales.ui
 
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -52,12 +55,15 @@ import com.juanmamix.tomasvocales.record.TakeWarnings as W
 data class RecordUi(
     val song: Song, val voice: Voice, val rec: RecState, val lines: List<TimedLine>,
     val preset: GuidePreset, val metronome: Boolean, val countIn: Int, val startMs: Long = 0, val permission: Boolean = true,
+    /** Ensayando: suena su voz, se ve la afinación y no se graba. [backing]: con el resto de fondo. */
+    val rehearsing: Boolean = false, val backing: Boolean = false,
 )
 
 class RecordActions(
     val back: () -> Unit = {}, val start: () -> Unit = {}, val stop: () -> Unit = {}, val discard: () -> Unit = {},
     val preset: (GuidePreset) -> Unit = {}, val metronome: (Boolean) -> Unit = {}, val countIn: (Int) -> Unit = {}, val from: (Long) -> Unit = {},
     val calibrate: () -> Unit = {}, val askPermission: () -> Unit = {}, val listen: () -> Unit = {}, val again: () -> Unit = {}, val makeFinal: () -> Unit = {},
+    val rehearse: (Boolean) -> Unit = {}, val backing: (Boolean) -> Unit = {}, val jump: (Long) -> Unit = {},
 )
 
 private val Velo = Ink.fondo.copy(alpha = .86f)
@@ -72,30 +78,44 @@ fun RecordScreen(ui: RecordUi, clock: State<Long>, trail: () -> List<PitchPoint>
 
     androidx.activity.compose.BackHandler(enabled = live || phase == RecPhase.SAVING) { if (live) leave = true }
 
-    Box(Modifier.fillMaxSize().background(Ink.hondo)) {
+    val ensayo = ui.rehearsing
+    BoxWithConstraints(Modifier.fillMaxSize().background(Ink.hondo)) {
+        // En pantallas bajas o con letra grande cede el pentagrama: los botones de abajo nunca se corren.
+        val rollo = (maxHeight - 340.dp - (200 * androidx.compose.ui.platform.LocalDensity.current.fontScale).dp).coerceIn(84.dp, 188.dp)
         if (ui.permission) camera(Modifier.fillMaxSize())
         Column(Modifier.fillMaxSize()) {
             // Atril: pegado a la cámara, para que leer la nota sea mirar al lente.
             Column(Modifier.fillMaxWidth().background(Velo).windowInsetsPadding(WindowInsets.statusBars)) {
                 Row(Modifier.fillMaxWidth().height(88.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Capitular(v, 88.dp, Modifier.compartida("cap-${v.id}"), fill = if (live) 1f else llenado(v))
-                    if (live && part != null) Afinador(ui, clock, Modifier.weight(1f).padding(horizontal = 16.dp))
+                    Capitular(v, 88.dp, Modifier.compartida("cap-${v.id}"), fill = if (live || ensayo) 1f else llenado(v))
+                    if ((live || ensayo) && part != null) Afinador(ui, clock, Modifier.weight(1f).padding(horizontal = 16.dp))
                     else {
                         Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
                             T(v.name, Tipo.accion, maxLines = 1)
                             T(ui.rec.route?.let { if (it.isHeadphones) it.label else "Ponete los auriculares" } ?: "Buscando auriculares…", Tipo.dato, color = if (ui.rec.route?.isHeadphones == false) Ink.rubrica else Ink.tenue, maxLines = 1)
                         }
-                        if (!live) GlyphButton(G.CLOSE, "Cerrar", a.back)
                     }
+                    if (!live) GlyphButton(G.CLOSE, "Cerrar", a.back)
                 }
-                if (part != null) PianoRoll(part, tr, s.score?.beats.orEmpty(), clock, trail, color, Modifier.fillMaxWidth().height(188.dp))
-                Letra(ui.lines, clock, color, Modifier.fillMaxWidth().padding(start = Margen, end = Margen, top = 10.dp, bottom = 14.dp).height(if (part != null) 62.dp else 100.dp), withNext = true)
+                if (part != null) PianoRoll(part, tr, s.score?.beats.orEmpty(), clock, trail, color, Modifier.fillMaxWidth().height(rollo))
+                Letra(ui.lines, clock, color, Modifier.fillMaxWidth().padding(start = Margen, end = Margen, top = 10.dp, bottom = 14.dp).height((if (part != null) 62.dp else 100.dp) * androidx.compose.ui.platform.LocalDensity.current.fontScale.coerceAtLeast(1f)), withNext = true)
             }
-            if (!live && !ui.rec.calibrated && ui.rec.route?.isHeadphones == true) Aviso("Estos auriculares no están calibrados: la toma puede quedar corrida.", a.calibrate, Ink.rubrica, "Calibrar")
+            if (!live && !ensayo && !ui.rec.calibrated && ui.rec.route?.isHeadphones == true) Aviso("Estos auriculares no están calibrados: la toma puede quedar corrida.", a.calibrate, Ink.rubrica, "Calibrar")
             Spacer(Modifier.weight(1f))
 
-            if (!live) Column(Modifier.fillMaxWidth().background(Velo)) {
-                Row(Modifier.fillMaxWidth().height(56.dp).clickable { options = true }.padding(horizontal = Margen), verticalAlignment = Alignment.CenterVertically) {
+            if (ensayo) Column(Modifier.fillMaxWidth().background(Velo)) {
+                Riel(listOf(false to "Solo ${v.name}", true to "Con el resto"), ui.backing, a.backing)
+                Tira(clock, s.durationMs, a.jump, Modifier.fillMaxWidth().height(44.dp).semantics { contentDescription = "Saltar a otra parte" }) { melodia(part?.notes.orEmpty(), s.durationMs, color); fuera(s, Ink.hondo) }
+                Vumetro(ui.rec.level, Modifier.fillMaxWidth().height(6.dp))
+            } else if (!live) Column(Modifier.fillMaxWidth().background(Velo)) {
+                Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).background(Ink.alta).clickable(enabled = ui.permission && phase != RecPhase.SAVING && phase != RecPhase.PREPARING, role = androidx.compose.ui.semantics.Role.Button) { a.rehearse(true) }.padding(horizontal = Margen, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        T(if (ui.rec.lap == null) "Escuchar y ensayar" else "Seguir ensayando", Tipo.fila, maxLines = 1)
+                        T(ui.rec.lap?.tuning?.let { "La última vuelta te salió $it % afinada" } ?: "Suena solo ${v.name}. No se graba.", Tipo.dato, maxLines = 1)
+                    }
+                    Glyph(G.EAR)
+                }
+                Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable { options = true }.padding(horizontal = Margen), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         T("Escuchás: ${nombre(ui.preset).lowercase()}", Tipo.fila, maxLines = 1)
                         T((if (ui.startMs > 0 && ui.startMs != s.focus?.inMs) "Desde ${reloj(ui.startMs)}" else if (s.focus != null) "Solo «${s.focus!!.name}»" else "Desde el principio") + " · cuenta ${ui.countIn}" + if (ui.metronome) " · metrónomo" else "", Tipo.dato)
@@ -104,11 +124,12 @@ fun RecordScreen(ui: RecordUi, clock: State<Long>, trail: () -> List<PitchPoint>
                 }
                 Vumetro(ui.rec.level, Modifier.fillMaxWidth().height(6.dp))
             }
-            Row(Modifier.fillMaxWidth().background(Velo).windowInsetsPadding(WindowInsets.navigationBars).padding(Margen), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().background(Velo).sobreLaBarra().padding(start = Margen, end = Margen, top = 14.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     val t by remember { derivedStateOf { reloj(clock.value) } }
                     T(t, Tipo.lejos)
-                    T(when {
+                    if (ensayo) T(textoEnsayo(ui), Tipo.dato, maxLines = 3, color = Ink.texto)
+                    else T(when {
                         phase == RecPhase.RECORDING && ui.rec.level < .004f -> "No te escucho"
                         phase == RecPhase.SAVING -> "Guardando la toma…"
                         phase == RecPhase.PREPARING -> "Preparando…"
@@ -118,7 +139,8 @@ fun RecordScreen(ui: RecordUi, clock: State<Long>, trail: () -> List<PitchPoint>
                         else -> "de ${reloj(s.durationMs)}"
                     }, Tipo.dato, maxLines = 3, color = if (!live && ui.rec.error != null || phase == RecPhase.RECORDING && ui.rec.level < .004f) Ink.rubrica else Ink.tenue)
                 }
-                BotonGrabar(live, enabled = ui.permission && (ui.rec.cameraReady || ui.rec.error != null) && phase != RecPhase.SAVING && phase != RecPhase.PREPARING, if (live) a.stop else a.start)
+                if (ensayo) { Tecla("Parar", { a.rehearse(false) }, glyph = G.PAUSE, height = 88.dp); Spacer(Modifier.width(8.dp)) }
+                BotonGrabar(live, enabled = ui.permission && (ui.rec.cameraReady || ui.rec.error != null) && phase != RecPhase.SAVING && (ensayo || phase != RecPhase.PREPARING), if (live) a.stop else a.start)
             }
         }
         if (live) Box(Modifier.fillMaxSize().border(if (phase == RecPhase.RECORDING) 8.dp else 2.dp, Ink.rubrica))
@@ -129,9 +151,9 @@ fun RecordScreen(ui: RecordUi, clock: State<Long>, trail: () -> List<PitchPoint>
         if (phase == RecPhase.SAVED) Guardada(ui, a, Modifier.align(Alignment.BottomCenter))
     }
 
-    if (options) Hoja({ options = false }, "Qué escuchás") {
+    if (options) Hoja({ options = false }, "Qué escuchás", pie = { Banda("Listo", { options = false }) }) {
         for (p in GuidePreset.entries) {
-            Row(Modifier.fillMaxWidth().height(60.dp).clickable { a.preset(p) }.background(if (p == ui.preset) Ink.alta else Color.Transparent).padding(horizontal = Margen), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().heightIn(min = 60.dp).clickable { a.preset(p) }.background(if (p == ui.preset) Ink.alta else Color.Transparent).padding(horizontal = Margen), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) { T(nombre(p), Tipo.fila); T(detalle(p), Tipo.dato) }
                 if (p == ui.preset) Glyph(G.CHECK)
             }
@@ -143,9 +165,20 @@ fun RecordScreen(ui: RecordUi, clock: State<Long>, trail: () -> List<PitchPoint>
         val c = remember(ui.startMs) { mutableStateOf(ui.startMs) }
         Tira(c, s.durationMs, a.from, Modifier.fillMaxWidth().height(56.dp).background(Ink.hondo).padding(horizontal = 0.dp), Ink.rubrica) { melodia(part?.notes.orEmpty(), s.durationMs, color); fuera(s, Ink.hondo) }
         Spacer(Modifier.height(20.dp))
-        Banda("Listo", { options = false })
     }
     if (leave) Confirmar("¿Descartar esta toma?", "Si la querés guardar, tocá Cancelar y después el botón de detener.", "Descartar", a.discard, { leave = false }, danger = true)
+}
+
+/** Una sola frase: qué hacer ahora o cómo salió la vuelta anterior. */
+private fun textoEnsayo(ui: RecordUi): String {
+    val lap = ui.rec.lap
+    return when {
+        ui.rec.route?.isHeadphones == false -> "Sin auriculares no puedo medirte: el micrófono escucha la guía"
+        lap?.tuning != null && lap.tuning >= 80 -> "Vuelta anterior: ${lap.tuning} % afinada. ¡Grabala!"
+        lap?.tuning != null -> "Vuelta anterior: ${lap.tuning} % afinada"
+        lap != null -> "Cantá encima y te digo cómo sale"
+        else -> "Escuchá primero y cantá cuando quieras. No se graba."
+    }
 }
 
 fun nombre(p: GuidePreset) = when (p) {
@@ -208,7 +241,7 @@ fun Vumetro(level: Float, modifier: Modifier) = Canvas(modifier) {
 @Composable
 private fun Guardada(ui: RecordUi, a: RecordActions, modifier: Modifier) {
     val t = ui.rec.saved
-    Column(modifier.fillMaxWidth().background(Ink.superficie).windowInsetsPadding(WindowInsets.navigationBars)) {
+    Column(modifier.fillMaxWidth().background(Ink.superficie)) {
         Row(Modifier.fillMaxWidth().padding(Margen), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 T("Toma ${t?.number ?: ""}", Tipo.titulo2)
@@ -216,9 +249,9 @@ private fun Guardada(ui: RecordUi, a: RecordActions, modifier: Modifier) {
                 t?.warnings?.mapNotNull(::avisoToma)?.forEach { T(it, Tipo.dato, Modifier.padding(top = 4.dp), Ink.rubrica) }
             }
         }
-        Row(Modifier.fillMaxWidth().height(64.dp)) {
+        Row(Modifier.fillMaxWidth().sobreLaBarra().height(IntrinsicSize.Min)) {
             for ((label, act, on) in listOf(Triple("Otra vez", a.again, 0), Triple("Escuchar", a.listen, 0), Triple("Es la final", a.makeFinal, 1)))
-                Box(Modifier.weight(1f).fillMaxHeight().background(if (on == 1) Ink.voz(ui.voice.colorIndex) else Ink.alta).clickable(onClick = act), contentAlignment = Alignment.Center) { T(label, Tipo.fila, color = if (on == 1) Ink.fondo else Ink.texto) }
+                MediaBanda(label, if (on == 1) Ink.voz(ui.voice.colorIndex) else Ink.alta, if (on == 1) Ink.fondo else Ink.texto, act)
         }
     }
 }

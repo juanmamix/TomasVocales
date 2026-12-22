@@ -1,5 +1,8 @@
 package com.juanmamix.tomasvocales.ui
 
+import androidx.compose.ui.input.pointer.changedToDownIgnoreConsumed
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -104,19 +107,27 @@ private fun Escalera(st: RangeTest.State, r: VocalRange?, color: Color, modifier
 
 /** Calibración: un bloque que late y una fila de teselas que se llenan con cada aplauso. */
 @Composable
-fun CalibrateScreen(st: LatencyTest.State, route: String?, headphones: Boolean, current: Double?, cameraDelay: Double, back: () -> Unit, start: () -> Unit, stop: () -> Unit, camera: (Double) -> Unit) {
+fun CalibrateScreen(st: LatencyTest.State, route: String?, headphones: Boolean, current: Double?, cameraDelay: Double, back: () -> Unit, start: (Boolean) -> Unit, stop: () -> Unit, tap: (Long) -> Unit = {}, camera: (Double) -> Unit) {
     val done = st.latencyMs
-    Column(Modifier.fillMaxSize()) {
-        Encabezado("Tic, tic, palma", back, if (headphones) route else "Conectá los auriculares que usás para grabar")
+    var touch by remember { mutableStateOf(st.touch) }
+    val onTap by rememberUpdatedState(tap)
+    // Midiendo con toques, vale toda la pantalla. Importa el instante en que el dedo apoya, no cuando se levanta.
+    Column(Modifier.fillMaxSize().then(if (st.running && touch) Modifier.pointerInput(Unit) {
+        awaitPointerEventScope { while (true) { val e = awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial); e.changes.firstOrNull { it.changedToDownIgnoreConsumed() }?.let { onTap(it.uptimeMillis) } } }
+    } else Modifier)) {
+        Encabezado(if (touch) "Tic, tic, toque" else "Tic, tic, palma", back, if (headphones) route else "Conectá los auriculares que usás para grabar")
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = Margen), verticalArrangement = Arrangement.spacedBy(20.dp)) {
+            if (!st.running) Riel(listOf(false to "Aplaudiendo", true to "Tocando la pantalla"), touch, { touch = it })
             val pulse = remember { Animatable(0f) }
-            LaunchedEffect(st.beat, st.countIn) { if (st.running) { pulse.snapTo(1f); pulse.animateTo(0f, tween(500)) } }
+            // Con toques, el cuadro late cuando tocás y no con el golpe: si no, se termina siguiendo la luz y no el sonido.
+            LaunchedEffect(if (touch) st.taps else st.beat, st.countIn) { if (st.running && (!touch || st.countIn > 0 || st.taps > 0)) { pulse.snapTo(1f); pulse.animateTo(0f, tween(500)) } }
             Box(Modifier.size(240.dp).drawBehind { drawRect(Ink.superficie); drawRect(Ink.texto, alpha = pulse.value) }, contentAlignment = Alignment.Center) {
                 val fg = if (pulse.value > .5f) Ink.fondo else Ink.texto
                 when {
                     done != null -> Column(horizontalAlignment = Alignment.CenterHorizontally) { T("${Math.round(done)}", Tipo.nota); T("milisegundos", Tipo.dato) }
                     st.running && st.countIn > 0 -> T("${st.countIn}", Tipo.titulo.copy(fontSize = 160.sp, lineHeight = 170.sp, color = fg))
-                    st.running -> T("${st.beat}", Tipo.nota.copy(color = fg))
+                    st.running && touch && st.taps == 0 -> T("Tocá acá, o donde quieras", Tipo.accion.copy(color = fg), Modifier.padding(24.dp), align = androidx.compose.ui.text.style.TextAlign.Center)
+                    st.running -> T("${if (touch) st.taps else st.beat}", Tipo.nota.copy(color = fg))
                     current != null -> Column(horizontalAlignment = Alignment.CenterHorizontally) { T("${Math.round(current)}", Tipo.nota, color = Ink.tenue); T("medidos la última vez", Tipo.dato) }
                     else -> Glyph(G.EAR, Ink.linea, 96.dp)
                 }
@@ -127,8 +138,8 @@ fun CalibrateScreen(st: LatencyTest.State, route: String?, headphones: Boolean, 
             }
             when {
                 st.error != null -> T(st.error, Tipo.cuerpo, color = Ink.rubrica)
-                done != null -> T("Guardado para ${route ?: "estos auriculares"}. Tus aplausos variaron ±${Math.round(st.spreadMs ?: 0.0)} ms.", Tipo.cuerpo)
-                else -> T("Cada golpe viene avisado por dos tics suaves: escuchás tic, tic, y aplaudís justo con el fuerte. Son ${st.total} veces, con pausas desparejas a propósito. Si cambiás de auriculares, calibrá de nuevo.", Tipo.cuerpo, color = Ink.tenue)
+                done != null -> T("Guardado para ${route ?: "estos auriculares"}. Tus ${if (st.touch) "toques" else "aplausos"} variaron ±${Math.round(st.spreadMs ?: 0.0)} ms.", Tipo.cuerpo)
+                else -> T("Cada golpe viene avisado por dos tics suaves: escuchás tic, tic, y ${if (touch) "tocás la pantalla" else "aplaudís"} justo con el fuerte. Son ${st.total} veces, con pausas desparejas a propósito. Si cambiás de auriculares, calibrá de nuevo.", Tipo.cuerpo, color = Ink.tenue)
             }
             if (!st.running) Column {
                 T("Imagen y sonido", Tipo.fila, Modifier.padding(top = 8.dp, bottom = 8.dp))
@@ -137,8 +148,8 @@ fun CalibrateScreen(st: LatencyTest.State, route: String?, headphones: Boolean, 
                 Spacer(Modifier.height(24.dp))
             }
         }
-        Vumetro(if (st.running) st.level else 0f, Modifier.fillMaxWidth().height(6.dp))
-        if (st.running) Banda("Cancelar", stop, bg = Ink.superficie, fg = Ink.texto) else Banda(if (done != null || current != null) "Medir de nuevo" else "Empezar", start, enabled = headphones, glyph = G.EAR)
+        if (!touch) Vumetro(if (st.running) st.level else 0f, Modifier.fillMaxWidth().height(6.dp))
+        if (st.running) Banda("Cancelar", stop, bg = Ink.superficie, fg = Ink.texto) else Banda(if (done != null || current != null) "Medir de nuevo" else "Empezar", { start(touch) }, enabled = headphones, glyph = G.EAR)
     }
 }
 
@@ -163,7 +174,7 @@ fun SettingsScreen(s: Settings, route: String?, calibrated: Double?, used: Long,
         Seccion("Créditos")
         T("Separación de voces: modelo UVR MDX-Net de Anjok07 y aufr33, con ONNX Runtime. Transcripción: Basic Pitch, de Spotify (Apache 2.0). Tipografías: Grenze Gotisch y Archivo, de Omnibus-Type (OFL). Todo corre en tu teléfono.", Tipo.dato, Modifier.padding(horizontal = Margen))
         Opcion("Licencias", { legal = true })
-        Spacer(Modifier.height(32.dp))
+        Spacer(Modifier.sobreLaBarra())
     }
     if (legal) {
         val am = androidx.compose.ui.platform.LocalContext.current.assets

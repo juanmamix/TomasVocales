@@ -26,6 +26,7 @@ import com.juanmamix.tomasvocales.music.ImportedTrack
 import com.juanmamix.tomasvocales.music.RangeFit
 import com.juanmamix.tomasvocales.music.ScoreImport
 import com.juanmamix.tomasvocales.music.VoiceSplit
+import com.juanmamix.tomasvocales.net.Descarga
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -86,9 +87,18 @@ class ImportViewModel : ViewModel() {
 
     fun looksLikeScore(u: Uri): Boolean = nameOf(u).substringAfterLast('.', "").lowercase() in setOf("mid", "midi", "kar", "xml", "musicxml", "mxl") || ctx.contentResolver.getType(u)?.contains("mid") == true
 
+    /** Lo que la persona eligió bajar en el navegador interno. Una partitura va a elegir voces; un audio, a decidir qué es. */
+    fun fromWeb(url: String, agent: String?, cookie: String?, referer: String?, disposition: String?, score: () -> Unit, audio: () -> Unit) = run("Bajando el archivo…") {
+        val f = withContext(Dispatchers.IO) { Descarga.traer(url, File(tmp, "web").apply { mkdirs() }, agent, cookie, referer, disposition) }
+        val u = Uri.fromFile(f)
+        if (f.extension in Descarga.PARTITURAS) readScore(u, score) else openStems(listOf(u), audio)
+    }
+
     // ---- MIDI y MusicXML ----
 
-    fun openScore(u: Uri, ready: () -> Unit) = run("Leyendo la partitura…") {
+    fun openScore(u: Uri, ready: () -> Unit) = run("Leyendo la partitura…") { readScore(u, ready) }
+
+    private suspend fun readScore(u: Uri, ready: () -> Unit) {
         val (name, imp) = withContext(Dispatchers.IO) {
             val f = copy(u, 40_000_000); try { nameOf(u).let { it to ScoreImport.parse(f.readBytes(), it) } } finally { f.delete() }
         }

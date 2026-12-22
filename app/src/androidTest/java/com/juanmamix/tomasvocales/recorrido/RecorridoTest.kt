@@ -67,6 +67,14 @@ class RecorridoTest : Toques("recorrido") {
         for ((i, v) in song.voices.withIndex()) {
             toca("Grabar ${v.name}")
             ve("Grabar"); Thread.sleep(2500); if (i == 0) foto("grabar-antes")
+            if (i == 0) {
+                // Ensayo: suena la voz, da la vuelta sola, se corta y no queda ninguna toma.
+                toca("Escuchar y ensayar"); ve("Parar"); Thread.sleep(3500); foto("ensayo"); toca("Con el resto"); Thread.sleep(1500); foto("ensayo-con-resto")
+                ve("Sin auriculares no puedo medirte"); Thread.sleep(9000); foto("ensayo-otra-vuelta"); toca("Parar"); ve("Seguir ensayando"); foto("ensayo-listo")
+                assertEquals(0, App.repo.get(song.id)!!.voices[0].takes.size)
+                toca("Seguir ensayando"); ve("Parar"); Thread.sleep(1500)
+            }
+            // En la primera voz se graba sin parar el ensayo antes.
             d.findObject(By.desc("Grabar"))!!.click()
             if (i == 0) { Thread.sleep(1800); foto("cuenta"); Thread.sleep(4500); foto("grabando") }
             ve("Es la final", 60_000); if (i == 0) foto("guardada")
@@ -101,6 +109,7 @@ class RecorridoTest : Toques("recorrido") {
         d.pressBack(); d.pressBack(); ve("Nueva canción"); foto("biblioteca-final")
 
         toca("Ajustes de sonido"); ve("Papelera"); foto("ajustes")
+        toca("Calibrar auriculares"); toca("Tocando la pantalla"); ve("tocás la pantalla"); foto("calibrar-toque"); d.pressBack(); ve("Papelera")
         toca("Rango vocal"); toca("Medir de nuevo"); Thread.sleep(2000); foto("rango"); toca("Listo"); Thread.sleep(500); foto("rango-sin-voz")
     }
 }

@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.test.onNodeWithContentDescription
 import com.juanmamix.tomasvocales.audio.*
 import com.juanmamix.tomasvocales.data.GuidePreset
+import com.juanmamix.tomasvocales.record.Lap
 import com.juanmamix.tomasvocales.jobs.*
 import com.juanmamix.tomasvocales.music.CatalogEntry
 import com.juanmamix.tomasvocales.record.*
@@ -74,7 +75,7 @@ class Capturas {
         CatalogEntry("d", "Frère Jacques", "Tradicional", "francés", listOf("Voz 1", "Voz 2", "Voz 3", "Voz 4"), 100, 45000, 1, "Tradicional", listOf("canon"))), "a", {}, {}, {}) }
     @Test fun rango() = foto("16-rango") { RangeScreen(RangeTest.State(true, PitchReading(62.2f, .9f, .1f), (46..61).associateWith { if (it % 5 == 0) .4f else 1.2f }, 46, 61, .2f), null, null, {}, {}, {}, {}) }
     @Test fun rangoListo() = foto("17-rango-listo") { RangeScreen(RangeTest.State(), null, Fake.range, {}, {}, {}, {}) }
-    @Test fun calibrar() = foto("18-calibrar") { CalibrateScreen(LatencyTest.State(true, 0, 7, 12, (0..5).toSet(), .3f), "Auriculares con cable", true, null, 60.0, {}, {}, {}, {}) }
+    @Test fun calibrar() = foto("18-calibrar") { CalibrateScreen(LatencyTest.State(true, 0, 7, 12, (0..5).toSet(), .3f), "Auriculares con cable", true, null, 60.0, {}, {}, {}, {}, {}) }
     @Test fun ajustes() = foto("19-ajustes") { SettingsScreen(com.juanmamix.tomasvocales.data.Settings(range = Fake.range), "WH-1000XM4", 184.0, 4_300_000_000, listOf(TrashItem("", "", "", "Tenor, toma 2", "Noche de paz · se borra en 12 días")), true, {}, {}, {}, {}, {}, {}, {}) }
     @Test fun youtube() = foto("20-youtube") { YouTubeScreen("Noche de paz", null, {}, {}) }
     @Test fun masAjustes() = foto("21-toma-ajustes", { rule.onNodeWithContentDescription("Más ajustes de la toma").performClick() }) { val v = Fake.voices[0]; TakesScreen(TakesUi(Fake.song, v, v.takes[2], v.takes[1], 0, peaks = Fake.peaks(), inMs = 1000, outMs = Fake.end - 1500L), clock(21000), TakesActions()) { Camara(it) } }
@@ -82,4 +83,38 @@ class Capturas {
         PartsScreen(PartsUi(Fake.song, ideas[0].startMs.toLong(), ideas[0].endMs.toLong(), ideas, FloatArray(d.size) { d[it] / d.max() }, false, 4, 4), clock(ideas[0].startMs + 3000L), PartsActions()) }
     @Test fun cancionTramo() = foto("23-cancion-tramo") { val s = com.juanmamix.tomasvocales.data.Songs.addFragment(Fake.song, "amor, todo duerme ya", 6000, 24000); SongScreen(SongUi(s, lines = Fake.lines), clock(9300), SongActions()) }
     @Test fun famosas() = foto("24-famosas", { rule.onNodeWithText("Bohemian Rhapsody").performClick() }) { CatalogScreen(emptyList(), null, {}, {}, {}) }
+    private val lap = Lap(2, 84)
+    @Test fun chicaVozVacia() = chica("voz-vacia", listOf("Escuchar y ensayar", "Grabar Bajo")) { TakesScreen(TakesUi(Fake.song, Fake.voices[3], null, null), clock(0), TakesActions()) { Camara(it) } }
+    @Test fun ensayoAntes() = foto("25-ensayo-antes") { RecordScreen(recUi(rec(RecPhase.IDLE).copy(lap = lap)), clock(0), { emptyList() }, RecordActions()) { Camara(it) } }
+    @Test fun ensayo() = foto("26-ensayo") { RecordScreen(recUi(rec(RecPhase.REHEARSING, 72.7f).copy(lap = lap)).copy(rehearsing = true), clock(9300), { trail }, RecordActions()) { Camara(it) } }
+    @Test fun calibrarToque() = foto("27-calibrar-toque") { CalibrateScreen(LatencyTest.State(true, 0, 7, 12, (0..5).toSet(), .3f, touch = true, taps = 7), "Auriculares con cable", true, null, 60.0, {}, {}, {}, {}, {}) }
+    @Test fun calibrarToqueAntes() = foto("28-calibrar-antes") { CalibrateScreen(LatencyTest.State(touch = true), "Auriculares con cable", true, null, 60.0, {}, {}, {}, {}, {}) }
+    @Test fun buscar() = foto("29-buscar") { BuscarScreen("Somebody to Love Queen", false, EstadoLetras.Nada, false, {}, {}, {}, { _, _ -> }) }
+    private val letras = EstadoLetras.Listo(listOf(com.juanmamix.tomasvocales.net.BuscadorDeLetras.Letra(1, "Noche de paz", "Coro del barrio", duration = 158.0, syncedLyrics = "[00:01.00]Noche de paz, noche de amor\n[00:06.00]Todo duerme en derredor"), com.juanmamix.tomasvocales.net.BuscadorDeLetras.Letra(2, "Noche de paz", "Otro coro", duration = 200.0, plainLyrics = "Noche de paz")))
+    @Test fun letra() = foto("30-letra") { BuscarScreen("Noche de paz", true, letras, true, {}, {}, {}, { _, _ -> }) }
+    @Test fun letraElegida() = foto("31-letra-elegida", { rule.onNodeWithText("con tiempos", substring = true).performClick() }) { BuscarScreen("Noche de paz", true, letras, true, {}, {}, {}, { _, _ -> }) }
+    @Test fun queEscuchas() = foto("32-que-escuchas", { rule.onNodeWithText("Escuchás:", substring = true).performClick() }) { RecordScreen(recUi(rec(RecPhase.IDLE)), clock(0), { emptyList() }, RecordActions()) { Camara(it) } }
+
+    /** Pantalla baja y letra al 130 %. Lo de abajo tiene que entrar entero. */
+    private fun chica(name: String, textos: List<String>, before: () -> Unit = {}, content: @Composable () -> Unit) {
+        org.robolectric.RuntimeEnvironment.setQualifiers("w360dp-h640dp-320dpi"); org.robolectric.RuntimeEnvironment.setFontScale(1.3f)
+        foto("chica-$name", before, content)
+        val alto = 640 * 2 - 2 * 24
+        for (t in textos) { val b = rule.onNodeWithText(t, substring = true).fetchSemanticsNode().boundsInRoot; org.junit.Assert.assertTrue("$name «$t»: $b", b.bottom <= alto && b.height > 20) }
+    }
+    @Test fun chicaGrabar() = chica("grabar", listOf("Escuchás:", "Escuchar y ensayar", "de 0:")) { RecordScreen(recUi(rec(RecPhase.IDLE).copy(calibrated = false)), clock(0), { emptyList() }, RecordActions()) { Camara(it) } }
+    @Test fun chicaEnsayo() = chica("ensayo", listOf("Parar", "Vuelta anterior")) { RecordScreen(recUi(rec(RecPhase.REHEARSING, 72.7f).copy(lap = lap)).copy(rehearsing = true), clock(9300), { trail }, RecordActions()) { Camara(it) } }
+    @Test fun chicaGrabando() = chica("grabando", listOf("de 0:")) { RecordScreen(recUi(rec(RecPhase.RECORDING, 72.7f)), clock(9300), { trail }, RecordActions()) { Camara(it) } }
+    @Test fun chicaGuardada() = chica("guardada", listOf("Otra vez", "Es la final")) { RecordScreen(recUi(rec(RecPhase.SAVED, saved = Fake.voices[0].takes[2])), clock(9300), { trail }, RecordActions()) { Camara(it) } }
+    @Test fun chicaQueEscuchas() = chica("que-escuchas", listOf("Listo"), { rule.onNodeWithText("Escuchás:", substring = true).performClick() }) { RecordScreen(recUi(rec(RecPhase.IDLE)), clock(0), { emptyList() }, RecordActions()) { Camara(it) } }
+    @Test fun chicaNueva() = chica("nueva", listOf("Empezar en blanco")) { NewSongScreen({}, {}, {}, {}, {}, {}, null, null) }
+    @Test fun chicaCancion() = chica("cancion", listOf("Mezcla", "Grabar Bajo")) { SongScreen(SongUi(Fake.song, lines = Fake.lines, range = Fake.range), clock(9000), SongActions()) }
+    @Test fun chicaTomas() = chica("tomas", listOf("Entro acá", "es la final")) { val v = Fake.voices[0]; TakesScreen(TakesUi(Fake.song, v, v.takes[2], v.takes[1], 0, peaks = Fake.peaks(), inMs = 1000, outMs = Fake.end - 1500L), clock(21000), TakesActions()) { Camara(it) } }
+    @Test fun chicaPartes() = chica("partes", listOf("Cantar esta parte")) { PartsScreen(PartsUi(Fake.song, 0, 9000, emptyList(), FloatArray(100) { .5f }, false, 4, 4), clock(3000L), PartsActions()) }
+    @Test fun chicaMezcla() = chica("mezcla", listOf("Escuchar la mezcla")) { MixScreen(MixUi(Fake.song), clock(21000), MixActions()) }
+    @Test fun chicaVideo() = chica("video", listOf("Exportar video")) { VideoScreen(VideoUi(conFinales), clock(21000), VideoActions()) { Camara(it) } }
+    @Test fun chicaRango() = chica("rango", listOf("Repetir", "Usar este rango")) { RangeScreen(RangeTest.State(), null, Fake.range, {}, {}, {}, {}) }
+    @Test fun chicaCalibrar() = chica("calibrar", listOf("Empezar")) { CalibrateScreen(LatencyTest.State(), "Auriculares con cable", true, null, 60.0, {}, {}, {}, {}, {}) }
+    @Test fun chicaTono() = chica("tono", emptyList(), { rule.onNodeWithText("Tono +2").performClick() }) { SongScreen(SongUi(Fake.song, lines = Fake.lines, range = Fake.range), clock(9000), SongActions()) }
+    @Test fun chicaConfirmar() = chica("confirmar", listOf("Cancelar", "no se recuperan")) { Confirmar("¿Vaciar la papelera?", "Esas tomas no se recuperan más.", "Vaciar", {}, {}, danger = true) }
 }

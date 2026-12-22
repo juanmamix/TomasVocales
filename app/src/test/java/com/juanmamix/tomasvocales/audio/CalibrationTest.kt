@@ -64,4 +64,17 @@ class CalibrationTest {
     @Test fun `los intervalos no se confunden entre si`() {
         for (i in p.clapMs.indices) for (j in 0 until i) assertTrue(abs(p.clapMs[i] - p.clapMs[j]) > LatencyEstimator.MAX_LAG - LatencyEstimator.MIN_LAG)
     }
+    @Test fun `con toques mide igual y habla de toques`() {
+        val r = Random(3)
+        for (lat in listOf(40.0, 184.0, 320.0)) {
+            // El dedo se escapa en uno de los tics y se saltea un golpe.
+            val t = p.clapMs.filterIndexed { i, _ -> i != 5 }.map { it + lat + r.nextGaussian() * 15 to 1f } + (p.clapMs[7] - ClapPattern.TICK + lat to 1f)
+            val m = LatencyEstimator.estimate(p.clapMs, t.sortedBy { it.first }, touch = true)
+            assertEquals(lat, (m as CalibrationResult.Ok).latencyMs, 12.0)
+        }
+        for (t in listOf(emptyList(), p.clapMs.take(4).map { it + 100 to 1f }, p.clapMs.map { it + 100 + r.nextGaussian() * 80 to 1f })) {
+            val m = (LatencyEstimator.estimate(p.clapMs, t, touch = true) as CalibrationResult.Bad).message
+            println(m); assertTrue(m, "plau" !in m && "palma" !in m && ("toc" in m || "toque" in m))
+        }
+    }
 }

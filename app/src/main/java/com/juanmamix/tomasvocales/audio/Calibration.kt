@@ -138,8 +138,9 @@ internal object LatencyEstimator {
      * [clicks]: momento de cada golpe; [claps]: momento de cada aplauso en ese mismo reloj, con su fuerza.
      * Busca la demora que mejor explica todos los aplausos juntos. Con [final] false no juzga la calidad.
      */
-    fun estimate(clicks: DoubleArray, claps: List<Pair<Double, Float>>, final: Boolean = true): CalibrationResult {
-        if (claps.isEmpty()) return CalibrationResult.Bad("No se escucharon aplausos. Probá más cerca del micrófono y en un lugar tranquilo.")
+    fun estimate(clicks: DoubleArray, claps: List<Pair<Double, Float>>, final: Boolean = true, touch: Boolean = false): CalibrationResult {
+        val golpes = if (touch) "toques" else "aplausos"
+        if (claps.isEmpty()) return CalibrationResult.Bad(if (touch) "No tocaste la pantalla. Probá de nuevo: un toque con cada golpe fuerte." else "No se escucharon aplausos. Probá más cerca del micrófono y en un lugar tranquilo.")
         // Ruidos flojitos (o fuga que haya pasado el filtro) no compiten con los aplausos de verdad.
         val amps = claps.map { it.second }.sorted()
         val ref = amps[(amps.size * 3 / 4).coerceAtMost(amps.size - 1)]
@@ -157,10 +158,11 @@ internal object LatencyEstimator {
         if (!final) return CalibrationResult.Ok(lag, 0.0, res.keys)
         val second = score.indices.filter { abs(it - bi) * 2 > 130 }.maxOfOrNull { score[it] } ?: 0.0
         if (second > score[bi] * 0.6 && second > 2.5) return CalibrationResult.Bad(
-            "Hubo aplausos en dos tiempos distintos (¿también en los tics de aviso?). Aplaudí una sola vez por grupo, en el golpe fuerte.", res.keys)
+            "Hubo $golpes en dos tiempos distintos (¿también en los tics de aviso?). ${if (touch) "Tocá" else "Aplaudí"} una sola vez por grupo, en el golpe fuerte.", res.keys)
         val need = (clicks.size * 6 + 9) / 10
         if (res.size < need) return CalibrationResult.Bad(
-            "Solo se escucharon bien ${res.size} de ${clicks.size} aplausos. Repetí la prueba aplaudiendo más fuerte y justo con cada golpe.", res.keys)
+            if (touch) "Solo ${res.size} de ${clicks.size} toques cayeron cerca del golpe. Repetí la prueba tocando justo con cada golpe fuerte."
+            else "Solo se escucharon bien ${res.size} de ${clicks.size} aplausos. Repetí la prueba aplaudiendo más fuerte y justo con cada golpe.", res.keys)
 
         // Un aplauso perdido no arruina la medición: mediana y dispersión robusta.
         val v = res.values.toDoubleArray()
@@ -176,7 +178,7 @@ internal object LatencyEstimator {
                 "Las mediciones se repartieron en dos grupos separados por ${gap.toInt()} ms, así que no es confiable. Repetí la prueba.", res.keys)
         }
         if (spread > 45) return CalibrationResult.Bad(
-            "Los aplausos quedaron muy dispersos (±${spread.toInt()} ms). Escuchá primero el patrón «tic, tic, palma» y repetí.", res.keys)
+            "Los $golpes quedaron muy dispersos (±${spread.toInt()} ms). Escuchá primero el patrón «tic, tic, ${if (touch) "toque" else "palma"}» y repetí.", res.keys)
         val good = v.filter { abs(it - med) <= max(30.0, 2.5 * spread) }
         return CalibrationResult.Ok(good.average(), spread, res.keys)
     }
@@ -193,7 +195,7 @@ internal object LatencyEstimator {
 }
 
 /**
- * Prueba de aplauso. No guarda nada: quien la usa decide si acepta [State.latencyMs] y lo escribe en
+ * Prueba de aplauso, o de toque: ahí no se usa el micrófono, el golpe es el dedo en la pantalla. No guarda nada: quien la usa decide si acepta [State.latencyMs] y lo escribe en
  * Settings.latencyByRoute[AudioRoute.key].
  */
 class LatencyTest(context: Context) {
@@ -209,17 +211,23 @@ class LatencyTest(context: Context) {
         val latencyMs: Double? = null,
         val spreadMs: Double? = null,
         val error: String? = null,
+        /** Midiendo (o medido) con toques en la pantalla en vez de aplausos. */
+        val touch: Boolean = false,
+        /** Toques recibidos, para que la pantalla responda a cada uno. */
+        val taps: Int = 0,
     )
 
     private val app = context.applicationContext
     private val _state = MutableStateFlow(State())
     val state: StateFlow<State> get() = _state
 
-    private inner class Run {
+    private inner class Run(val touch: Boolean) {
         val sr = 48000
         val pattern = ClapPattern(sr)
         val detector = ClapDetector(sr)
-        val rec = VocalRecorder(app, sr, null)
+        val rec = if (touch) null else VocalRecorder(app, sr, null)
+        /** Instantes de cada toque, en el mismo reloj monotónico que la salida de audio. */
+        val taps = ArrayList<Double>()
         val route = AudioRoute.current(app)
         var pos = 0L
         var lastTick = 0L
@@ -236,6 +244,7 @@ class LatencyTest(context: Context) {
     /** Aplausos llevados al reloj de la pista (ms). */
     private fun mapped(r: Run): List<Pair<Double, Float>> {
         val play = r.out.clock.line() ?: return emptyList()
+        if (r.rec == null) return synchronized(r.taps) { r.taps.toList() }.map { play.frameAt(it) * 1000 / r.sr to 1f }
         val rec = r.rec.line()
         return synchronized(r.detector) { r.detector.claps.toList() }
             .map { play.frameAt(rec.nanosAt(it.frame.toDouble())) * 1000 / r.sr to it.amp }
@@ -257,28 +266,37 @@ class LatencyTest(context: Context) {
     }
 
     private fun onClap(r: Run) {
-        val est = LatencyEstimator.estimate(r.pattern.clapMs, mapped(r), final = false)
+        val est = LatencyEstimator.estimate(r.pattern.clapMs, mapped(r), final = false, touch = r.touch)
         if (est is CalibrationResult.Ok) _state.update { if (r.done) it else it.copy(detected = it.detected + est.matched) }
     }
 
-    fun start() {
+    /** Un dedo apoyado en [uptimeMs] (MotionEvent.eventTime, que corre con el mismo reloj que nanoTime). */
+    fun tap(uptimeMs: Long) {
+        val r = run?.takeIf { it.touch && !it.done } ?: return
+        val t = (uptimeMs - TOUCH_LAG_MS) * 1e6
+        synchronized(r.taps) { if (r.taps.isNotEmpty() && t - r.taps.last() < 250e6) return; r.taps += t }
+        _state.update { if (r.done) it else it.copy(taps = it.taps + 1) }
+        onClap(r)
+    }
+
+    fun start(touch: Boolean = false) {
         if (run != null) return
-        val r = Run()
-        r.rec.listeners.add { s, n, _ ->
+        val r = Run(touch)
+        r.rec?.listeners?.add { s, n, _ ->
             r.level = max(VocalRecorder.peak(s, n), r.level * 0.8f)
             if (synchronized(r.detector) { r.detector.feed(s, n) }) onClap(r)
         }
-        r.rec.onFailure = { abort(r, it.message ?: "Falló el micrófono") }
+        r.rec?.onFailure = { abort(r, it.message ?: "Falló el micrófono") }
         try {
             check(r.guard.acquire()) { "Otra app está usando el audio" }
-            r.rec.start()
+            r.rec?.start()
             run = r
-            _state.value = State(running = true, total = r.pattern.count)
+            _state.value = State(running = true, total = r.pattern.count, touch = touch)
             r.out.start()
         } catch (e: Exception) {
             r.done = true; run = null
             r.guard.release()
-            _state.value = State(error = e.message ?: "No se pudo iniciar la prueba")
+            _state.value = State(error = e.message ?: "No se pudo iniciar la prueba", touch = touch)
         }
     }
 
@@ -290,7 +308,7 @@ class LatencyTest(context: Context) {
         val result = when {
             !r.out.clock.hasTimestamps -> CalibrationResult.Bad("Este teléfono no informa cuándo suena el audio; ajustá la latencia a mano.")
             AudioRoute.current(app).key != r.route.key -> CalibrationResult.Bad("Cambió la salida de audio durante la prueba. Repetila.")
-            else -> LatencyEstimator.estimate(r.pattern.clapMs, claps)
+            else -> LatencyEstimator.estimate(r.pattern.clapMs, claps, touch = r.touch)
         }
         close(r)
         _state.update {
@@ -311,7 +329,7 @@ class LatencyTest(context: Context) {
 
     private fun close(r: Run) {
         r.out.stop()
-        r.rec.stop()
+        r.rec?.stop()
         AudioOut.mainHandler.post { r.guard.release() }
         if (run === r) run = null
     }
@@ -323,5 +341,10 @@ class LatencyTest(context: Context) {
         run = null
         _state.value = State()
         App.scope.launch(Dispatchers.IO) { close(r) }
+    }
+
+    private companion object {
+        /** Lo que tarda una pantalla típica en avisar que la tocaron. Es un promedio, no se mide en cada teléfono. */
+        const val TOUCH_LAG_MS = 15
     }
 }

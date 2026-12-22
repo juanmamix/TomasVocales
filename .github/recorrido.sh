@@ -18,6 +18,8 @@ fi
 adb shell am instrument -w -r ${1:+-e package $P.$1} $P.test/androidx.test.runner.AndroidJUnitRunner | tee recorrido/resultado.txt
 adb logcat -d > recorrido/logcat.txt
 grep -E "imagen a los| Superficie| Player *:|VistaPrevia: [A-Z]| Menus" recorrido/logcat.txt | cut -c1-200 | tee recorrido/tiempos.txt
+# Android 11 no deja leer esa carpeta sin permisos de administrador.
+adb root && sleep 4
 adb pull /sdcard/Android/data/$P/files/recorrido recorrido/capturas || true
 adb pull /sdcard/Movies/TomasVocales recorrido/video || true
 grep -E "FATAL EXCEPTION" -A 25 recorrido/logcat.txt | head -80

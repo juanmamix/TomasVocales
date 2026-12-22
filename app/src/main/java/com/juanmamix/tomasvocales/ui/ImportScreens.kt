@@ -1,5 +1,7 @@
 package com.juanmamix.tomasvocales.ui
 
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -34,16 +36,18 @@ import com.juanmamix.tomasvocales.music.CatalogEntry
 
 /** Qué tenés: tres caminos y uno más corto. */
 @Composable
-fun NewSongScreen(back: () -> Unit, whole: () -> Unit, stems: () -> Unit, score: () -> Unit, catalog: () -> Unit, blank: () -> Unit, busy: String?, error: String?) {
+fun NewSongScreen(back: () -> Unit, whole: () -> Unit, stems: () -> Unit, score: () -> Unit, catalog: () -> Unit, blank: () -> Unit, busy: String?, error: String?, search: () -> Unit = {}) {
     Column(Modifier.fillMaxSize()) {
         Encabezado("¿Qué tenés?", back)
         if (error != null) Aviso(error, color = Ink.rubrica)
         if (busy != null) { Aviso(busy); return@Column }
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+        Camino("No tengo el archivo", "Lo buscamos: te abro las páginas de MIDI y partituras con la búsqueda hecha, y lo que bajes entra solo.", search)
         Camino("La canción entera", "Un mp3, m4a o wav. Separo la voz de los instrumentos acá en el teléfono, y te puedo escribir la melodía.", whole)
         Camino("Un MIDI o una partitura", "Lo mejor para un coro: cada pista ya es una voz. Leo .mid, .kar con letra y MusicXML.", score)
         Camino("Pistas separadas", "Un audio por voz, o la base instrumental. Elegí varios archivos juntos.", stems)
         Camino("Nada todavía", "Elegí del repertorio, que viene con voces y letra.", catalog)
-        Spacer(Modifier.weight(1f))
+        }
         Banda("Empezar en blanco", blank, bg = Ink.superficie, fg = Ink.texto)
     }
 }
@@ -107,7 +111,7 @@ fun TracksScreen(
 @Composable
 fun CatalogScreen(
     entries: List<CatalogEntry>, playing: String?, back: () -> Unit, listen: (String) -> Unit, use: (String) -> Unit,
-    bringScore: (Famous) -> Unit = {}, bringAudio: (Famous) -> Unit = {}, original: (Famous) -> Unit = {}, busy: String? = null, error: String? = null,
+    bringScore: (Famous) -> Unit = {}, bringAudio: (Famous) -> Unit = {}, search: (Famous) -> Unit = {}, original: (Famous) -> Unit = {}, busy: String? = null, error: String? = null,
 ) {
     var famous by remember { mutableStateOf<Famous?>(null) }
     var open by remember { mutableStateOf<String?>(null) }
@@ -142,13 +146,15 @@ fun CatalogScreen(
                     Column(Modifier.fillMaxWidth().clickable { famous = f }.padding(horizontal = Margen, vertical = 12.dp)) { T(f.title, Tipo.titulo2, maxLines = 1); T(f.why, Tipo.dato, Modifier.padding(top = 2.dp)) }
                 }
             }
+            item { Spacer(Modifier.sobreLaBarra()) }
         }
     }
     famous?.let { f ->
         Hoja({ famous = null }, f.title) {
             T("Esta tiene derechos de autor, así que no viene en la app. Con un MIDI, un .kar o una partitura que tengas armo las voces, la letra y te marco las partes con más coro.", Tipo.cuerpo, Modifier.padding(horizontal = Margen), Ink.tenue)
             Spacer(Modifier.height(12.dp))
-            Opcion("Traer el MIDI o la partitura", { famous = null; bringScore(f) }, G.PLUS, ".mid, .kar o MusicXML")
+            Opcion("Buscarla en internet", { famous = null; search(f) }, G.PLUS, "MIDI, partituras y pistas, con la búsqueda hecha")
+            Opcion("Ya tengo el MIDI o la partitura", { famous = null; bringScore(f) }, null, ".mid, .kar o MusicXML")
             Opcion("Tengo el audio", { famous = null; bringAudio(f) }, G.EAR, "Separo la voz de los instrumentos")
             Opcion("Escuchar la original", { famous = null; original(f) }, G.YOUTUBE, "El video oficial, en YouTube")
             Spacer(Modifier.height(16.dp))

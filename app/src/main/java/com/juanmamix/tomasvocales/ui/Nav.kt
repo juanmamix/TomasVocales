@@ -19,11 +19,14 @@ object R0 {
     const val CALIBRAR = "calibrar"
     fun cancion(id: String) = "cancion/$id"
     fun tomas(id: String, voice: String) = "tomas/$id/$voice"
-    fun grabar(id: String, voice: String, from: Long = 0) = "grabar/$id/$voice?from=$from"
+    fun grabar(id: String, voice: String, from: Long = 0, ensayo: Boolean = false) = "grabar/$id/$voice?from=$from&ensayo=$ensayo"
     fun mezcla(id: String) = "mezcla/$id"
     fun video(id: String) = "video/$id"
     fun partes(id: String) = "partes/$id"
     fun youtube(id: String) = "youtube/$id"
+    fun buscar(q: String) = "buscar?q=${android.net.Uri.encode(q)}"
+    fun letra(id: String) = "letra/$id"
+    fun web(url: String) = "web?u=${android.net.Uri.encode(url)}"
 }
 
 abstract class SongViewModel(val songId: String) : ViewModel() {

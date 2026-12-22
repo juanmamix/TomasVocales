@@ -17,6 +17,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          - { parte: recorrido, api: 34 }
+          - { parte: video, api: 34 }
           - { parte: menus, api: 30 }
           - { parte: menus, api: 35 }
           - { parte: menus, api: 36 }
