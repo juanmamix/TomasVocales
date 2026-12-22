@@ -49,6 +49,6 @@ object Exporter {
         val song = repo.get(songId) ?: error("La canción ya no existe")
         return GridExport(context, repo, song, cameraDelayMs, job, audio = { from, to, progress ->
             OfflineMix.forExport(repo, song, from, to, progress)
-        }).run()
+        }, tail = OfflineMix.tailFrames(song)).run()
     }
 }

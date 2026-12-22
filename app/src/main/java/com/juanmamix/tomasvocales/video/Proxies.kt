@@ -38,7 +38,7 @@ internal object Proxies {
             val w = ((dw * k / 8).roundToInt() * 8).coerceAtLeast(16)
             val h = ((dh * k / 8).roundToInt() * 8).coerceAtLeast(16)
             // Un cuadro clave cada medio segundo: los saltos son inmediatos.
-            val spec = EncoderSpec.choose(listOf(w to h, w / 16 * 16 to h / 16 * 16), gop = 0.5f) { a, b -> (a * b * FPS * 0.22).toInt() }
+            val spec = EncoderSpec.choose(listOf(w to h, w / 16 * 16 to h / 16 * 16), gop = 0.5f, internal = true) { a, b -> (a * b * FPS * 0.22).toInt() }
             val frames = max(1, ((info.durationUs * FPS + 999_999) / 1_000_000).toInt())
             val cell = SceneCell("", 0, 0, spec.width, spec.height, Framing(), 0f, 0f)
             Mp4Writer(tmp).use { writer ->

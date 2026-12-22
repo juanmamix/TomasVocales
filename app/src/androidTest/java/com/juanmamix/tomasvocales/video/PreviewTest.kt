@@ -53,8 +53,9 @@ class PreviewTest {
     }
     private fun Bitmap.counter(c: Cell) = (0 until 8).fold(0) { a, b -> a * 2 + if (light(at(c, 0.14f + b * 0.1f, 0.615f)) > 128) 1 else 0 }
 
+    /** Antes de que empiece el video de la toma se sostiene su primer cuadro. */
     private fun expected(song: Song, i: Int, songMs: Double) =
-        ((songMs + 1000.0 / 60 - song.voices[i].finalTake!!.videoOffsetMs(Synthetic.CAMERA_MS)) * 30 / 1000).toInt()
+        ((songMs + 1000.0 / 60 - song.voices[i].finalTake!!.videoOffsetMs(Synthetic.CAMERA_MS)) * 30 / 1000).toInt().coerceAtLeast(0)
 
     private fun waitFor(what: String, timeoutMs: Long = 20_000, get: () -> Any?, want: Any?) {
         val t0 = SystemClock.uptimeMillis()
@@ -67,7 +68,7 @@ class PreviewTest {
         assertEquals(what, want, got)
     }
 
-    private fun save(b: Bitmap, name: String) = File(ctx.getExternalFilesDir(null), name).outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    private fun save(b: Bitmap, name: String) = File(File(ctx.getExternalFilesDir(null), "recorrido").apply { mkdirs() }, name).outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) }
 
     @Test fun grillaSigueAlTransporte() {
         val (repo, s) = Synthetic.song(ctx, 4, 2.0, VideoLayout(quality = 720, silentMode = SilentMode.ALWAYS, showInitials = false), w = 640, h = 368)

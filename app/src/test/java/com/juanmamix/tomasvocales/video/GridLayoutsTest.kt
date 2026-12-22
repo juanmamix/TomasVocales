@@ -136,6 +136,20 @@ class GridLayoutsTest {
         assertEquals(2, GridLayouts.voicesInVideo(s.copy(layout = s.layout.copy(silentMode = SilentMode.ALWAYS))).size)
     }
 
+    /** El video dura lo mismo que tramo + cola (±1 cuadro), sostiene el último instante y termina en el fondo. */
+    @Test fun colaDeLaReverb() {
+        val from = 24777L; val to = from + 60_123L; val tail = 70_000L
+        val c = ExportClock(from, to, tail, 48000)
+        assertEquals((60_123 + 70_000) / 48000.0, c.frames / 30.0, 1 / 30.0)
+        assertTrue(c.frames / 30.0 >= c.audioFrames / 48000.0)
+        assertEquals(from, c.songFrame(0)); assertEquals(from + 1600, c.songFrame(1))
+        assertEquals(to - 1, c.songFrame(c.frames - 1))
+        assertEquals(0f, c.fade(37), 0f); assertEquals(1f, c.fade(c.frames - 1), 0f)
+        for (i in 1 until c.frames) assertTrue(c.fade(i) >= c.fade(i - 1) && c.songFrame(i) >= c.songFrame(i - 1))
+        val dry = ExportClock(0, 48000, 0, 48000)
+        assertEquals(30, dry.frames); assertEquals(0f, dry.fade(29), 0f); assertEquals(29 * 1600L, dry.songFrame(29))
+    }
+
     @Test fun recorteYEncuadre() {
         val c = Crop.of(9 / 16f, 1f) // vertical en celda cuadrada: todo el ancho, 9/16 del alto
         assertEquals(0f, c.l, 1e-5f); assertEquals(9 / 16f, c.b - c.t, 1e-5f); assertEquals(0.5f, (c.t + c.b) / 2, 1e-5f)

@@ -33,7 +33,7 @@ class ExportTest {
     private fun export(repo: SongRepository, song: Song, name: String, lyrics: List<TimedLine>? = null,
                        ladder: List<Float> = listOf(4f, 2f, 1f), job: JobHandle = JobHandle({ _, _ -> }, { true })): Uri {
         val t0 = System.currentTimeMillis()
-        val uri = GridExport(ctx, repo, song.copy(title = name), Synthetic.CAMERA_MS, job, { a, b, _ -> Synthetic.click(a, b) }, lyrics, ladder).run()
+        val uri = GridExport(ctx, repo, song.copy(title = name), Synthetic.CAMERA_MS, job, { a, b, _ -> Synthetic.click(a, b) }, lyrics, ladder = ladder).run()
         Log.i("ExportTest", "$name: ${System.currentTimeMillis() - t0} ms → $uri")
         return uri
     }
@@ -69,6 +69,8 @@ class ExportTest {
     /** Punto (0..1) dentro de la celda del video derecho, teniendo en cuenta el recorte centrado. */
     private fun Bitmap.at(c: Cell, x: Float, y: Float): Int {
         val k = Crop.of(9 / 16f, c.w * width / (c.h * height))
+        // Un punto recortado caería en la celda de al lado y se leería otra voz sin darse cuenta.
+        check(x in k.l..k.r && y in k.t..k.b) { "($x, $y) queda fuera del recorte $k" }
         val px = (c.x + c.w * (x - k.l) / (k.r - k.l)) * width
         val py = (c.y + c.h * (y - k.t) / (k.b - k.t)) * height
         return getPixel(px.toInt().coerceIn(0, width - 1), py.toInt().coerceIn(0, height - 1))
@@ -84,11 +86,21 @@ class ExportTest {
     private fun Bitmap.counter(c: Cell): Int = (0 until 8).fold(0) { a, b -> a * 2 + if (light(at(c, 0.14f + b * 0.1f, 0.615f)) > 128) 1 else 0 }
 
     private fun Bitmap.assertVoice(c: Cell, i: Int) {
-        near(Synthetic.COLORS[i], at(c, 0.9f, 0.5f), "color de la voz $i")
+        near(Synthetic.COLORS[i], at(c, 0.8f, 0.5f), "color de la voz $i")
+        assertOnly(c, Synthetic.COLORS[i], "voz $i")
         // La F está derecha y no espejada.
         assertTrue("F izquierda $i", light(at(c, 0.30f, 0.54f)) > 170)
         assertTrue("F brazo $i", light(at(c, 0.68f, 0.38f)) > 170)
         near(Synthetic.COLORS[i], at(c, 0.68f, 0.52f), "hueco de la F $i")
+    }
+
+    /** Nada de otra voz en ningún lado de la celda: los bordes laterales y las esquinas son todos del mismo color. */
+    private fun Bitmap.assertOnly(c: Cell, rgb: Int, what: String, tol: Int = 40) {
+        for (v in listOf(0.2f, 0.35f, 0.5f, 0.72f, 0.8f, 0.97f)) for (u in listOf(0.03f, 0.97f)) {
+            val x = ((c.x + c.w * u) * width).toInt(); val y = ((c.y + c.h * v) * height).toInt()
+            // El contador es negro y puede llegar cerca del borde.
+            if (light(getPixel(x, y)) > 12) near(rgb, getPixel(x, y), "$what en $u, $v", tol)
+        }
     }
 
     private fun expectedCounter(song: Song, i: Int, songMs: Double) =
@@ -138,10 +150,10 @@ class ExportTest {
             rangeInFrame = 19200, rangeOutFrame = 19200 + 72000), w = 640, h = 368) { i, t ->
             when (i) { 0 -> t.copy(inFrame = 48000); 1 -> t.copy(outFrame = 48000); 4 -> t.copy(id = "sin", hasVideo = false); else -> t }
         }
-        // v2: basura; v3: cortado a la mitad (sin índice); v4: sin video.
+        // v2: basura; v3: cortado a la mitad y sin índice; v4: sin video.
         val broken = s0.copy(voices = s0.voices.mapIndexed { i, v -> if (i in 2..3) v.copy(takes = v.takes.map { it.copy(id = "roto$i") }, finalTakeId = "roto$i") else v })
         repo.takeVideo(s0.id, "roto2").writeBytes(ByteArray(50_000) { (it * 31).toByte() })
-        repo.takeVideo(s0.id, "roto3").writeBytes(repo.takeVideo(s0.id, "t3").readBytes().let { it.copyOf(it.size / 2) })
+        repo.takeVideo(s0.id, "roto3").writeBytes(repo.takeVideo(s0.id, "t3").readBytes().let { withoutIndex(it).copyOf(it.size / 2) })
         val lines = listOf(TimedLine(700, 1900, listOf("No", "che ", "de ", "paz, ", "no", "che ", "de ", "a", "mor").mapIndexed { i, x -> TimedSyllable(x, 700 + i * 140, 840 + i * 140) }))
         val uri = export(repo, broken, "t-placas", lines)
         assertCfr(facts(uri), 45)
@@ -151,7 +163,7 @@ class ExportTest {
         val a = frame(uri, 6); val z = frame(uri, 40) // 0,6 s y 1,73 s de la canción
         near(plate, corner(a, 0), "v0 antes de entrar", 12); near(Synthetic.COLORS[0], corner(z, 0), "v0 cantando")
         near(Synthetic.COLORS[1], corner(a, 1), "v1 cantando"); near(plate, corner(z, 1), "v1 después de salir", 12)
-        for (i in 2..4) near(plate, corner(a, i), "v$i sin video", 12)
+        for (i in 2..4) for (b in listOf(a, z)) { near(plate, corner(b, i), "v$i sin video", 12); if (i < 4) b.assertOnly(cells[i], plate, "placa v$i", 12) } // sobre v4 pasa la letra
         near(Synthetic.COLORS[5], corner(z, 5), "v5")
     }
 
@@ -162,7 +174,7 @@ class ExportTest {
      */
     @Test fun fragmentoExacto() {
         val from = 24777L; val to = from + 60_123L // 0,516 s … 1,769 s
-        val (repo, s0) = Synthetic.song(ctx, 4, 2.0, VideoLayout(quality = 720, template = Template.ENTRANCES, showTitle = true,
+        val (repo, s0) = Synthetic.song(ctx, 4, 2.0, VideoLayout(quality = 480, template = Template.ENTRANCES, showTitle = true,
             showInitials = false, rangeInFrame = from, rangeOutFrame = to), w = 640, h = 368) { i, t ->
             when (i) { 2 -> t.copy(inFrame = 72000); 3 -> t.copy(outFrame = 20000); else -> t } // v2 entra a 1,5 s; v3 no canta en el tramo
         }
@@ -175,7 +187,7 @@ class ExportTest {
         val three = GridLayouts.cells(s0.layout, listOf("v0", "v1", "v2"))
         frame(uri, n - 1).let { b -> for (i in 0..2) assertEquals("último cuadro $i", expectedCounter(s0, i, fromMs + (n - 1) * 1000.0 / 30), b.counter(three[i])) }
         // Destello y golpe: mismo instante, contado desde el comienzo del tramo.
-        val flash = (0 until n).first { k -> light(frame(uri, k).at(two[0], 0.9f, 0.5f)) > 200 } * 1000.0 / 30
+        val flash = (0 until n).first { k -> light(frame(uri, k).at(two[0], 0.8f, 0.5f)) > 200 } * 1000.0 / 30
         val click = clickMs(uri)
         Log.i("ExportTest", "fragmento: destello $flash ms, golpe $click ms, esperado ${Synthetic.FLASH_MS - fromMs}")
         assertEquals(Synthetic.FLASH_MS - fromMs, click, 2.0)
@@ -194,9 +206,29 @@ class ExportTest {
         return pcm.indexOfFirst { kotlin.math.abs(it.toInt()) > 6000 } / 48.0
     }
 
+    /** Según la versión, Android pone el índice al final o al principio: cortar el archivo no alcanza para que falte. */
+    private fun withoutIndex(b: ByteArray): ByteArray = b.copyOf().also { o ->
+        for (i in 0 until o.size - 4) if (String(o, i, 4, Charsets.ISO_8859_1) == "moov") o[i] = 'x'.code.toByte()
+    }
+
+    /** Cortado a la mitad pero con el índice al principio: se ve su propio comienzo y nunca otra voz. */
+    @Test fun cortadoConIndice() {
+        val (repo, s) = Synthetic.song(ctx, 3, 2.0, VideoLayout(quality = 480, showInitials = false), w = 640, h = 368)
+        val whole = repo.takeVideo(s.id, "t1").readBytes()
+        repo.takeVideo(s.id, "medio").writeBytes(whole.copyOf(whole.size / 2))
+        val t = s.copy(voices = s.voices.map { v -> if (v.id == "v1") v.copy(takes = v.takes.map { it.copy(id = "medio") }, finalTakeId = "medio") else v })
+        val uri = export(repo, t, "t-medio")
+        assertCfr(facts(uri), 60)
+        val cells = GridLayouts.cells(s.layout, s.voices.map { it.id })
+        val b = frame(uri, 55)
+        b.assertVoice(cells[0], 0); b.assertVoice(cells[2], 2)
+        val p = b.getPixel(((cells[1].x + cells[1].w * 0.95f) * b.width).toInt(), ((cells[1].y + cells[1].h * 0.9f) * b.height).toInt())
+        b.assertOnly(cells[1], if (light(p) in 45..58) 0x1A343D else Synthetic.COLORS[1], "v1 cortada")
+    }
+
     /** Un archivo que abre bien pero cuyo contenido está dañado a mitad: sigue el resto. */
     @Test fun contenidoDañadoAMitad() {
-        val (repo, s) = Synthetic.song(ctx, 2, 2.0, VideoLayout(quality = 720), w = 640, h = 368)
+        val (repo, s) = Synthetic.song(ctx, 2, 2.0, VideoLayout(quality = 480), w = 640, h = 368)
         val good = repo.takeVideo(s.id, "t1")
         val bad = repo.takeVideo(s.id, "ruido")
         val bytes = good.readBytes()
@@ -209,29 +241,42 @@ class ExportTest {
         frame(uri, 40).assertVoice(GridLayouts.cells(s.layout, listOf("v0", "v1"))[0], 0)
     }
 
+    /** El audio sigue sonando después del tramo: las dos pistas duran igual y el video se funde al fondo. */
+    @Test fun colaDeReverb() {
+        val (repo, s) = Synthetic.song(ctx, 1, 2.0, VideoLayout(quality = 480, showInitials = false, rangeInFrame = 24000, rangeOutFrame = 48000), w = 640, h = 368)
+        val uri = GridExport(ctx, repo, s.copy(title = "t-cola"), Synthetic.CAMERA_MS, JobHandle({ _, _ -> }, { true }), { a, b, _ -> Synthetic.click(a, b + 48000) }, tail = 48000).run()
+        assertCfr(facts(uri), 45)
+        val full = Cell("v0", 0f, 0f, 1f, 1f)
+        val held = expectedCounter(s, 0, 47_999 / 48.0)
+        assertEquals(held, frame(uri, 15).counter(full)); assertEquals(held, frame(uri, 22).counter(full))
+        near(0x10242B, frame(uri, 44).at(full, 0.5f, 0.5f), "fondo", 12)
+        // El golpe (a 1,2 s de la canción) cae dentro de la cola y está entero.
+        assertEquals(700.0, clickMs(uri), 2.0)
+    }
+
     /** En el emulador, el decodificador por omisión abre bien y nunca entrega nada: tiene que seguir con el de Android. */
     @Test fun decodificadorTrabado() {
-        val (repo, s) = Synthetic.song(ctx, 1, 2.0, VideoLayout(quality = 720, rangeOutFrame = 9600), w = 640, h = 368)
+        val (repo, s) = Synthetic.song(ctx, 1, 2.0, VideoLayout(quality = 480, rangeOutFrame = 9600), w = 640, h = 368)
         VideoTrackDecoder.distrustHardware = false
         try { frame(export(repo, s, "t-trabado"), 3).assertVoice(Cell("v0", 0f, 0f, 1f, 1f), 0) } finally { VideoTrackDecoder.distrustHardware = true }
     }
 
     @Test fun otrasPlantillas() {
-        val (repo, s) = Synthetic.song(ctx, 5, 2.0, VideoLayout(quality = 720), w = 640, h = 368)
-        val lead = s.copy(layout = VideoLayout(quality = 720, aspect = Aspect.WIDE, template = Template.LEAD, leadVoiceId = "v2", gap = 12))
+        val (repo, s) = Synthetic.song(ctx, 5, 2.0, VideoLayout(quality = 480), w = 640, h = 368)
+        val lead = s.copy(layout = VideoLayout(quality = 480, aspect = Aspect.WIDE, template = Template.LEAD, leadVoiceId = "v2", gap = 12))
         val u = export(repo, lead, "t-solista")
-        facts(u).let { assertEquals(1280 to 720, it.w to it.h) }
+        facts(u).let { assertEquals(854 to 480, it.w to it.h) }
         frame(u, 20).assertVoice(GridLayouts.cells(lead.layout, s.voices.map { it.id })[0], 2)
-        val entra = s.copy(layout = VideoLayout(quality = 720, aspect = Aspect.PORTRAIT_4_5, template = Template.ENTRANCES),
+        val entra = s.copy(layout = VideoLayout(quality = 480, aspect = Aspect.PORTRAIT_4_5, template = Template.ENTRANCES),
             voices = s.voices.take(3).mapIndexed { i, v -> v.copy(takes = v.takes.map { it.copy(inFrame = if (i == 0) null else if (i == 1) 36000 else 66000) }) })
         val e = export(repo, entra, "t-entradas")
-        facts(e).let { assertEquals(720 to 900, it.w to it.h); assertCfr(it, 60) }
+        facts(e).let { assertEquals(480 to 600, it.w to it.h); assertCfr(it, 60) }
         frame(e, 2).assertVoice(Cell("v0", 0f, 0f, 1f, 1f), 0)
         frame(e, 56).let { b -> GridLayouts.cells(entra.layout, listOf("v0", "v1", "v2")).forEachIndexed { i, c -> b.assertVoice(c, i) } }
     }
 
     @Test fun cancelarNoDejaNada() {
-        val (repo, s) = Synthetic.song(ctx, 4, 2.0, VideoLayout(quality = 720))
+        val (repo, s) = Synthetic.song(ctx, 4, 2.0, VideoLayout(quality = 480))
         val before = rows()
         var fraction = 0f
         val job = JobHandle({ f, _ -> fraction = f }, { fraction < 0.4f })
@@ -241,7 +286,7 @@ class ExportTest {
     }
 
     @Test fun erroresClaros() {
-        val (repo, s) = Synthetic.song(ctx, 2, 2.0, VideoLayout(quality = 720), w = 640, h = 368)
+        val (repo, s) = Synthetic.song(ctx, 2, 2.0, VideoLayout(quality = 480), w = 640, h = 368)
         val before = rows()
         assertThrows(IllegalStateException::class.java) { export(repo, s.copy(voices = s.voices.map { it.copy(finalTakeId = null) }), "x") }
         assertThrows(IllegalStateException::class.java) { export(repo, s.copy(layout = s.layout.copy(rangeInFrame = 9, rangeOutFrame = 9)), "x") }
@@ -258,7 +303,7 @@ class ExportTest {
     }
 
     @Test fun copiaLivianaYMiniatura() {
-        val (repo, s) = Synthetic.song(ctx, 4, 2.0, VideoLayout(quality = 720, silentMode = SilentMode.ALWAYS, showInitials = false))
+        val (repo, s) = Synthetic.song(ctx, 4, 2.0, VideoLayout(quality = 480, silentMode = SilentMode.ALWAYS, showInitials = false))
         for (i in 0..1) {
             repo.cacheDir(s.id).listFiles()!!.forEach { it.delete() }
             val mini = VideoFiles.thumbnail(repo, s.id, "t$i", 320)!!

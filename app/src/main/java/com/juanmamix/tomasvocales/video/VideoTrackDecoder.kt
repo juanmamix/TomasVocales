@@ -102,6 +102,7 @@ internal class VideoTrackDecoder(file: File, override val texture: Int, frameHan
     private var coverFromUs = 0L
     private var positioned = false
     private var lostImages = 0
+    private var settledAtUs = NONE
     private var idleSince = 0L
     private var lastCall = 0L
 
@@ -166,6 +167,7 @@ internal class VideoTrackDecoder(file: File, override val texture: Int, frameHan
             else return
         }
         var target = maxOf(timeUs, 0L) + vinfo.firstPtsUs
+        if (settled && target == settledAtUs) return
         // Arrastrando la barra llegan pedidos sin parar: terminar un salto antes de empezar otro.
         if (!block && seekPending && SystemClock.uptimeMillis() - seekSince < 700) target = lastSeekUs
         else if (target < coverFromUs || target > maxOf(lastQueuedUs, lastSeekUs) + JUMP_US && !inputDone) seek(target)
@@ -214,6 +216,7 @@ internal class VideoTrackDecoder(file: File, override val texture: Int, frameHan
                 show(best, target, block)
             }
             settled = inFlightUs == NONE
+            settledAtUs = target
             return
         }
     }
