@@ -91,7 +91,7 @@ object Synth {
         return "synth_" + md.digest(s.toString().toByteArray()).take(10).joinToString("") { "%02x".format(it) } + ".pcm"
     }
 
-    private const val VERSION = 1
+    private const val VERSION = 3
 
     // ---- Generadores ----
 
@@ -115,7 +115,7 @@ object Synth {
     }
 
     /**
-     * Coro sintético: cinco cantantes con desafinación, vibrato y fase propios, cada uno una tabla de
+     * Coro sintético: siete cantantes con desafinación, vibrato y fase propios, cada uno una tabla de
      * onda con los formantes de la vocal de la sílaba (sin letra, entre "ah" y "oh"). Notas ligadas con
      * portamento corto. El cantante del centro va derecho a la altura exacta: es de quien se afina.
      */
@@ -256,14 +256,14 @@ object Synth {
         }
 
         companion object {
-            private const val SINGERS = 5
+            private const val SINGERS = 7
             private const val VARIANTS = 3
             private const val TABLE = 2048
             private const val LEVEL = 0.115f
-            private val DETUNE = floatArrayOf(0f, -5.5f, 5.5f, -9f, 9f)
-            private val GAIN = floatArrayOf(0.85f, 0.5f, 0.5f, 0.36f, 0.36f)
-            private val RATE = floatArrayOf(5.1f, 4.7f, 5.5f, 5.3f, 4.9f)
-            private val DEPTH = floatArrayOf(7f, 14f, 13f, 17f, 18f)
+            private val DETUNE = floatArrayOf(0f, -4f, 4f, -7f, 7f, -10f, 10f)
+            private val GAIN = floatArrayOf(1.05f, 0.21f, 0.21f, 0.19f, 0.19f, 0.16f, 0.16f)
+            private val RATE = floatArrayOf(5.1f, 4.7f, 5.5f, 5.3f, 4.9f, 5.7f, 4.5f)
+            private val DEPTH = floatArrayOf(7f, 13f, 12f, 16f, 17f, 19f, 18f)
 
             // F1..F4 en Hz para voz grave y aguda.
             private val VOWELS = mapOf(
@@ -289,7 +289,7 @@ object Synth {
                 var loud = 0.0
                 for (k in 1..count) {
                     val f = k * f0
-                    var a = 1f / k                                  // glotis -12 dB/oct, labios +6
+                    var a = (1f / k).pow(0.82f)                                  // glotis -12 dB/oct, labios +6
                     for (j in 0 until 4) {
                         val fj = fm[j]; val b = BW[j] * (1f + 0.5f * h)
                         val den = (fj * fj - f * f)

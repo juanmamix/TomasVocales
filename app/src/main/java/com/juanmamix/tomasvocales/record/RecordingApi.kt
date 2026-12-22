@@ -1,16 +1,8 @@
 package com.juanmamix.tomasvocales.record
 
-import android.content.Context
-import androidx.camera.core.Preview
-import androidx.lifecycle.LifecycleOwner
 import com.juanmamix.tomasvocales.audio.AudioRoute
 import com.juanmamix.tomasvocales.audio.PitchReading
-import com.juanmamix.tomasvocales.data.GuidePreset
-import com.juanmamix.tomasvocales.data.SongRepository
 import com.juanmamix.tomasvocales.data.Take
-import kotlinx.coroutines.flow.StateFlow
-
-// CONTRATO (rama audio).
 
 enum class RecPhase { IDLE, PREPARING, COUNT_IN, RECORDING, SAVING, SAVED, ERROR }
 
@@ -30,18 +22,25 @@ data class RecState(
     val error: String? = null,
 )
 
-/**
- * Graba una toma: guía + cuenta previa por auriculares, cámara (CameraX, video sin audio) y micrófono.
- * El guardado corre en App.scope: nunca depende de la pantalla.
- */
-class RecordingController(private val context: Context, private val repo: SongRepository, val songId: String, val voiceId: String) {
-    val state: StateFlow<RecState> get() = TODO("audio")
-    fun bindCamera(owner: LifecycleOwner, surface: Preview.SurfaceProvider): Unit = TODO("audio")
-    /** Arranca desde [startFrame] (con cuenta previa antes) hasta que se llame a stop() o termine la canción. */
-    fun start(startFrame: Long, preset: GuidePreset, countInBeats: Int, metronome: Boolean): Unit = TODO("audio")
-    /** Posición de la canción que se está oyendo ahora (puede ser negativa/anterior a startFrame en la cuenta). */
-    fun positionFrames(): Long = TODO("audio")
-    fun stop(): Unit = TODO("audio")
-    fun discard(): Unit = TODO("audio")
-    fun release(): Unit = TODO("audio")
+/** Valores que puede traer Take.warnings. La grabación nunca se pierde por ninguno de estos motivos. */
+object TakeWarnings {
+    /** Se grabó solo la voz (sin cámara, o el video quedó ilegible). */
+    const val NO_VIDEO = "sin_video"
+    /** El video se cortó antes que la voz. */
+    const val SHORT_VIDEO = "video_cortado"
+    /** El teléfono no informó cuándo suena o se captura el audio: la sincronía es aproximada. */
+    const val NO_TIMESTAMPS = "sin_marcas_de_tiempo"
+    const val ROUTE_CHANGED = "ruta_cambio"
+    const val HEADPHONES_UNPLUGGED = "auriculares_desconectados"
+    const val FOCUS_LOST = "foco_perdido"
+    const val DISK_FULL = "disco_lleno"
+    const val MIC_FAILED = "fallo_microfono"
+    const val AUDIO_FAILED = "fallo_salida"
+    const val CLIPPED = "voz_saturada"
+    const val NOT_CALIBRATED = "latencia_sin_calibrar"
+    const val NO_HEADPHONES = "sin_auriculares"
+    /** Los relojes de micrófono y auricular se corrieron más de 20 ms a lo largo de la toma. */
+    const val CLOCK_DRIFT = "deriva_de_relojes"
+    /** La agrega el repositorio al recuperar una toma después de un cierre inesperado. */
+    const val RECOVERED = "recuperada"
 }
