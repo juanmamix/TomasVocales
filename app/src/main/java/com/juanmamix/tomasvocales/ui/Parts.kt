@@ -188,7 +188,7 @@ fun Modifier.tocar(onClick: () -> Unit, onLong: (() -> Unit)? = null) = combined
 @Composable
 fun Hoja(onClose: () -> Unit, title: String? = null, content: @Composable ColumnScope.() -> Unit) {
     Dialog(onClose, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
-        Column(Modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars)) {
             Box(Modifier.weight(1f).fillMaxWidth().clickable(indication = null, interactionSource = null, onClick = onClose))
             Column(
                 Modifier.fillMaxWidth().background(Ink.superficie).windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime)).verticalScroll(rememberScrollState()),
