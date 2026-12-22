@@ -57,7 +57,7 @@ class VideoActions(
 @Composable
 fun VideoScreen(ui: VideoUi, clock: State<Long>, a: VideoActions, preview: @Composable (Modifier) -> Unit) {
     val s = ui.song; val l = s.layout
-    val voices = s.videoOrder().filter { it.finalTake != null }
+    val voices = remember(s) { GridLayouts.voicesInVideo(s) }
     var frame by remember { mutableStateOf<String?>(null) }
     var warn by remember { mutableStateOf(false) }
     val missing = s.voices.filter { it.finalTake == null }
@@ -176,7 +176,7 @@ private fun Celdas(s: Song, l: VideoLayout, ids: List<String>, clock: State<Long
 @Composable
 private fun Exportando(ui: VideoUi, j: JobInfo, a: VideoActions) {
     val s = ui.song; val st = j.status
-    val voices = s.videoOrder().filter { it.finalTake != null }
+    val voices = remember(s) { GridLayouts.voicesInVideo(s) }
     Column(Modifier.fillMaxSize()) {
         Encabezado(when (st) { is JobStatus.Done -> "Tu coro está listo"; is JobStatus.Failed -> "No salió"; else -> "Armando el video" }, a.back, s.title)
         BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().padding(Margen), contentAlignment = Alignment.Center) {
