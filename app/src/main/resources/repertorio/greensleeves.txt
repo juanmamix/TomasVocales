@@ -1,0 +1,49 @@
+titulo: Greensleeves
+autor: Tradicional inglesa
+idioma: inglés
+derechos: Balada inglesa anónima; letra publicada en 1584 ("A Handful of Pleasant Delights"), melodía del siglo XVI. Armonización de 1871 ("The Sunday School Hymnal"), adaptada. Es también la melodía de "What Child Is This".
+etiquetas: renacimiento, popular
+nivel: 2
+compas: 6/8
+unidad: 1/4
+pulso: 3/8
+bpm: 52
+tono: D
+voces: S Soprano, A Contralto, T Tenor, B Bajo
+
+S | E/ | G A/ B3/4=c//B/ | A F/ D3/4E//F/ | G E/ E3/4^D//E/ | F D/ B, E/
+A | E/ | E D/ D G/ | F D/ D D/ | B, B,/ A, E/ | ^D B,/ B, B,/
+T | G,/ | B, A,/ G, B,/ | D A,/ F, A,/ | G, G,/ E, E,/ | B, B,/ B, B,/
+B | E,/ | E, F,/ G, G,/ | D, D,/ D, D,/ | E, E,/ =C, =C,/ | B,, B,,/ B,, G,,/
+
+S | G A/ B3/4=c//B/ | A F/ D3/4E//F/ | G3/4F//E/ ^D3/4^C//D/ | E E/ E3/2
+A | E D/ D G/ | F D/ D D/ | B, =C/ B, B,/ | B, B,/ B,3/2
+T | B, A,/ G, B,/ | D A,/ F, A,/ | G, A,/ F, B,/ | A, G,/ G,3/2
+B | E, F,/ G, G,/ | D, D,/ D, D,/ | E, A,,/ B,, B,,/ | E, E,/ E,3/2
+
+S | d3/2 d3/4c//B/ | A F/ D3/4E//F/ | G E/ E3/4^D//E/ | F D/ B, z/
+A | G3/2 B3/4A//G/ | F D/ D3/2 | B, B,/ A,3/4A,//E/ | ^D B,/ B, z/
+T | B,3/2 D D/ | D A,/ A,3/2 | G, G,/ E,3/4E,//E,/ | B,3/2 F, z/
+B | G,3/2 G, G,/ | D, D,/ D,3/2 | E, E,/ =C,3/4=C,//=C,/ | B,,3/2 B,, z/
+
+S | d3/2 d3/4c//B/ | A F/ D3/4E//F/ | G3/4F//E/ ^D3/4^C//D/ | E3/2 E
+A | G3/2 B3/4A//G/ | F D/ D D/ | B,3/4B,//=C/ B, B,/ | B,3/2 B,
+T | B,3/2 D3/4D//D/ | D A,/ F, A,/ | G,3/4G,//A,/ F, B,/ | A,3/2 G,
+B | G,3/2 G,3/4G,//G,/ | D, D,/ D, D,/ | E,3/4E,//A,,/ B,, B,,/ | E,3/2 E,
+
+S: A-las, my love,_ you do me wrong_
+S: to cast me off_ dis-cour-teous-ly,
+S: for I have lov_-ed you so long,_
+S: de-light_-ing in_ your com-pa-ny.
+S: Green-sleeves_ was all my joy,__
+S: Green-sleeves was my de-light,__
+S: Green-sleeves was my heart of gold,_
+S: and who but my la_-dy Green-sleeves.
+S2: I have been read_-y at your hand_
+S2: to grant what-ev_-er you would crave;
+S2: I have both wa_-ged life and land,_
+S2: your love_ and good_-will for to have.
+S2: Green-sleeves_ was all my joy,__
+S2: Green-sleeves was my de-light,__
+S2: Green-sleeves was my heart of gold,_
+S2: and who but my la_-dy Green-sleeves.

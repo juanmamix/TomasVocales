@@ -1,0 +1,46 @@
+titulo: O Haupt voll Blut und Wunden
+autor: Johann Sebastian Bach
+idioma: alemán
+derechos: Coral de la Pasión según San Mateo (BWV 244/54), armonizado por Johann Sebastian Bach (1685–1750), 1727, sobre melodía de Hans Leo Hassler (1564–1612). Letra de Paul Gerhardt (1607–1676). Voces de Bach, sin cambios.
+etiquetas: coral, barroco, clásico
+nivel: 3
+compas: 4/4
+unidad: 1/4
+pulso: 1/4
+bpm: 66
+tono: F
+voces: S Soprano, A Contralto, T Tenor, B Bajo
+
+S | A | d c B A | G2 A e | f f e/2 d/2 e
+A | F | F/2 G/2 A D/2 E/2 F | F E F A | A A A A/2 G/2
+T | D | D/2 E/2 F G C | D C C E | E D D ^C
+B | D/2 C/2 | B, A, G, F, | B,, C, F, ^C, | D,/2 E,/2 F,/2 G,/2 A, A,,
+
+S | d3 A | d c B A | G2 A e | f f e/2 d/2 e
+A | F3 F | F/2 G/2 A D/2 E/2 F | F E F A | A A A A/2 G/2
+T | A,3 D | D/2 E/2 F G C | D C C E | E D D ^C
+B | D,3 D/2 C/2 | B, A, G, F, | B,, C, F, ^C, | D,/2 E,/2 F,/2 G,/2 A, A,,
+
+S | d3 f | e/2 d/2 c d e | f2 f c | d c B/2 A/2 B
+A | F3 A | G G/2 F/2 F B | B A/2 G/2 A A | A/2 G/2 A G/2 ^F/2 G
+T | A,3 D/2 C/2 | B, C C B,/2 C/2 | D C/2 B,/2 C F/2 _E/2 | D D D D
+B | D,3 D, | G, A, B,/2 A,/2 G, | F,2 F, F, | B, ^F, G, G,,
+
+S | A3 f | e/2 f/2 g f e | d2 e A | B A G c
+A | ^F3 G | G c c c | c =B c F/2 E/2 | D/2 E/2 F F E
+T | D3 D | C/2 D/2 E F G | A G G C | B, C C/2 B,/4 A,/4 G,/2 C/2
+B | D,3 =B,, | C, C/2 =B,/2 A, G, | F, G, C, F, | G, A,/2 B,/2 C C,
+
+S | A3
+A | F3
+T | C3
+B | F,3
+
+S: O Haupt voll Blut und Wun-den,
+S: voll Schmerz und vol_-ler Hohn!
+S: O Haupt, zu Spott ge-bun-den
+S: mit ei-ner Dor_-nen-kron!
+S: O Haupt,_ sonst schön ge-zie-ret
+S: mit höch-ster Ehr_ und Zier,
+S: jetzt a_-ber hoch schimp-fie-ret:
+S: ge-grü-ßet seist du mir!

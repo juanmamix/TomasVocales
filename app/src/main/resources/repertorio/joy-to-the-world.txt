@@ -1,0 +1,58 @@
+titulo: Joy to the World
+autor: Lowell Mason, sobre motivos de Händel
+idioma: inglés
+derechos: Letra de Isaac Watts (1674–1748), 1719. Música de Lowell Mason (1792–1872), 1836, sobre motivos de Georg Friedrich Händel (1685–1759). Adaptada.
+etiquetas: navidad, clásico, festiva
+nivel: 2
+compas: 2/4
+unidad: 1/4
+pulso: 1/4
+bpm: 92
+tono: D
+voces: S Soprano, A Contralto, T Tenor, B Bajo
+
+S | d c3/4B// | A3/2 G/ | F E | D3/2 A/ | B3/2 B/ | c3/2 c/ | d3/2 d/ | d/c/ B/A/
+A | F A3/4G// | F3/2 E/ | D C | D3/2 D/ | G3/2 G/ | E3/2 E/ | F3/2 F/ | F/A/ G/F/
+T | D D3/4D// | D3/2 B,/ | A,3/2 G,/ | F,3/2 D/ | D3/2 D/ | A,3/2 A,/ | A,3/2 A,/ | A, D
+B | D, D,3/4D,// | D,3/2 G,,/ | A,, A,, | D,3/2 F,/ | G,3/2 G,/ | A,3/2 A,/ | D,3/2 D,/ | D, D,
+
+S | A3/4G//F/ d/ | d/c/ B/A/ | A3/4G//F/ F/ | F/F/ F/F//G// | A3/2 G//F// | E/E/ E/E//F// | G3/2 F//E// | D/ d B/
+A | F3/4E//D/ F/ | F/A/ G/F/ | F3/4E//D/ D/ | D/D/ D/D//E// | F3/2 E//D// | C/C/ C/C//D// | E3/2 D//C// | D/ F G/
+T | D3/2 A,/ | A, D | D3/2 z/ | z3/2 A,/ | A,/A,/A,/A,/ | A,2- | A,3/2 A,//G,// | F,/ A, D/
+B | D,3/2 D,/ | D, D, | D,3/2 z/ | z3/2 D,/ | D,/D,/D,/D,/ | A,3/2 A,,/ | A,,/A,,/ A,,/A,,/ | D,3/2 D,/
+
+S | A3/4G//F/ G/ | F E | D2
+A | F3/4E//D/ E/ | D C | D2
+T | D3/2 B,/ | A, A,/G,/ | F,2
+B | D,3/2 G,,/ | A,, A,, | D,2
+
+S: Joy to the world, the Lord is come!
+S: Let earth re-ceive her King;
+S: let ev_-'ry_ heart__ pre-pare_ him_ room,__
+S: and heav'n and na-ture_ sing, and_ heav'n and na-ture_ sing,
+S: and_ heav'n,_ and heav'n__ and na-ture sing.
+T: Joy to the world, the Lord is come!
+T: Let earth re-ceive her King;
+T: let ev-'ry heart pre-pare him room,
+T: and heav'n and na-ture sing,
+T: and_ heav'n,_ and heav'n and na-ture_ sing.
+B: Joy to the world, the Lord is come!
+B: Let earth re-ceive her King;
+B: let ev-'ry heart pre-pare him room,
+B: and heav'n and na-ture sing, and heav'n and na-ture sing,
+B: and heav'n and na-ture sing.
+S2: He rules the world with truth and grace,
+S2: and makes the na-tions prove
+S2: the glo_-ries_ of__ his right_-eous_-ness,__
+S2: and won-ders of his_ love, and_ won-ders of his_ love,
+S2: and_ won_-ders, won__-ders of his love.
+T2: He rules the world with truth and grace,
+T2: and makes the na-tions prove
+T2: the glo-ries of his right-eous-ness,
+T2: and won-ders of his love,
+T2: and_ won_-ders, won-ders of his_ love.
+B2: He rules the world with truth and grace,
+B2: and makes the na-tions prove
+B2: the glo-ries of his right-eous-ness,
+B2: and won-ders of his love, and won-ders of his love,
+B2: and won-ders of his love.

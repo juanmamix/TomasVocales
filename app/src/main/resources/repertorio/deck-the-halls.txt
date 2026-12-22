@@ -1,0 +1,39 @@
+titulo: Deck the Halls
+autor: Tradicional galesa ("Nos Galan")
+idioma: inglés
+derechos: Melodía galesa tradicional "Nos Galan" (manuscrito del siglo XVIII). Letra inglesa de Thomas Oliphant (1799–1873), 1862, en la versión anónima de 1877. Arreglo propio de la app.
+etiquetas: navidad, popular, festiva
+nivel: 2
+compas: 4/4
+unidad: 1/4
+pulso: 1/4
+bpm: 138
+tono: F
+voces: S Soprano, A Contralto, T Tenor, B Bajo
+
+S | c3/2 B/ A G | F G A F | G/A/B/G/ A3/2 G/ | F E F2 | c3/2 B/ A G | F G A F | G/A/B/G/ A3/2 G/ | F E F2
+A | A3/2 G/ F E | C C C D | E/F/G/E/ F3/2 E/ | D C C2 | A3/2 G/ F E | C C C D | E/F/G/E/ F3/2 E/ | D C C2
+T | C3/2 C/ C C | A, G, F, A, | C/C/C/C/ C3/2 A,/ | B, G, A,2 | C3/2 C/ C C | A, G, F, A, | C/C/C/C/ C3/2 A,/ | B, G, A,2
+B | F,3/2 F,/ F, C, | F, E, F, D, | C,/C,/C,/C,/ F,3/2 F,/ | B,, C, F,2 | F,3/2 F,/ F, C, | F, E, F, D, | C,/C,/C,/C,/ F,3/2 F,/ | B,, C, F,2
+
+S | G3/2 A/ B G | A3/2 B/ c G | A/=B/ c d/e/ f | e d c2 | c3/2 B/ A G | F G A F | d/d/d/d/ c3/2 B/ | A G F2
+A | E3/2 F/ G E | F3/2 G/ A E | F/F/ G G/G/ A | G F E2 | A3/2 G/ F E | C C C D | F/F/F/F/ F3/2 F/ | F E C2
+T | C3/2 C/ C C | C3/2 C/ C C | C/D/ C =B,/C/ C | C =B, C2 | C3/2 C/ C C | A, G, F, A, | B,/B,/B,/B,/ A,3/2 B,/ | C B, A,2
+B | C,3/2 C,/ C, C, | F,3/2 F,/ A,, C, | F,/F,/ E, G,/C,/ F, | G, G, C,2 | F,3/2 F,/ F, C, | F, E, F, D, | B,,/B,,/B,,/B,,/ F,3/2 D,/ | C, C, F,2
+
+S: Deck the halls with boughs of hol-ly,
+S: fa la la la la, la la la la!
+S: 'Tis the sea-son to be jol-ly,
+S: fa la la la la, la la la la!
+S: Don we now our gay ap-par-el,
+S: fa la la, la la la, la la la!
+S: Troll the an-cient Yule-tide car-ol,
+S: fa la la la la, la la la la!
+S2: See the blaz-ing Yule be-fore us,
+S2: fa la la la la, la la la la!
+S2: Strike the harp and join the cho-rus,
+S2: fa la la la la, la la la la!
+S2: Fol-low me in mer-ry mea-sure,
+S2: fa la la, la la la, la la la!
+S2: While I tell of Yule-tide trea-sure,
+S2: fa la la la la, la la la la!

@@ -1,0 +1,37 @@
+titulo: God Rest Ye Merry, Gentlemen
+autor: Tradicional inglesa
+idioma: inglés
+derechos: Villancico tradicional inglés anónimo (letra del siglo XVI o XVII, impreso con esta melodía en el XIX). Armonización de "Carols Old and Carols New" (1918), adaptada.
+etiquetas: navidad, popular
+nivel: 2
+compas: 4/4
+unidad: 1/4
+pulso: 1/4
+bpm: 144
+tono: G
+voces: S Soprano, A Contralto, T Tenor, B Bajo
+
+S | E | E B B A | G F E D | E F G A | B3 E | E B B A | G F E D | E F G A | B2 z B
+A | E | E G F ^D | E =D C B, | E ^D E E | ^D3 E | E G F ^D | E =D C B, | E ^D E E | ^D2 z E
+T | E, | G, E, F, B, | B, B, G, G, | G, B, B, E, | F,3 E, | G, E, F, B, | B, B, G, G, | G, B, B, E, | F,2 z ^G,
+B | E, | E, E, ^D, B,, | E, B,, C, G,, | C, B,, E, C, | B,,3 G,, | E, E, ^D, B,, | E, B,, C, G,, | C, B,, E, C, | B,,2 z E,
+
+S | c A B c | d e B A | G E F G | A2 G A | B2 c B | B A G F | E2 G/F/ E | A2 G A
+A | E D D G | =F E D ^D | E ^C D G | F2 G D | D2 E D | G F E ^D | E2 B,/B,/ ^C | D2 E F
+T | A, A, G, G, | G, G, G, F, | G, G, A, D | D C B, A, | G,2 G, G, | D C B, B, | G,2 G,/G,/ G, | F, A, D C
+B | A, F, G, E, | B,, C, G,, B,, | E, E, D, B,, | D,2 E, F, | G,2 C, G, | G,, A,, B,, B,, | E,2 E,/E,/ E, | D, C, B,, A,,
+
+S | B c d e | B A G F | E3
+A | G2 G G | G F E ^D | E3
+T | B, G, D C | D C B, B, | G,3
+B | G,, E, B,, C, | G,, A,, B,, B,, | E,3
+
+S: God rest ye mer-ry, gen-tle-men,
+S: let noth-ing you dis-may,
+S: re-mem-ber Christ our Sa_-viour
+S: was born on Christ-mas day,
+S: to save us all from Sa-tan's pow'r
+S: when we were gone a-stray.
+S: O_ ti-dings of com_-fort and joy,
+S: com-fort and joy,
+S: O_ ti_-dings of com_-fort and joy.
