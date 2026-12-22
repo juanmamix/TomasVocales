@@ -85,10 +85,8 @@ class SongVM(id: String) : PlayerViewModel(id) {
     override fun key(s: Song) = soundKey(s)
     override fun tracks(s: Song): List<MixTrack> = SongTracks.full(repo, s)
     override fun live(t: Transport, s: Song) {
-        for (tr in t.tracks) {
-            val v = voiceOf(tr, s) ?: continue
-            tr.muted = v.id in muted.value; tr.pan = v.pan
-        }
+        SongTracks.sync(t.tracks, s, asExport = false)
+        for (tr in t.tracks) if (voiceOf(tr, s)?.id in muted.value) tr.muted = true
     }
 
     fun toggle(v: String) = muted.update { if (v in it) it - v else it + v }
@@ -127,10 +125,10 @@ class SongVM(id: String) : PlayerViewModel(id) {
     fun transcribe(voiceId: String) = Work.transcribe(songId, voiceId)
 }
 
-fun voiceOf(t: MixTrack, s: Song): Voice? = when (val k = t.id.substringBefore(':')) {
+fun voiceOf(t: MixTrack, s: Song): Voice? = when (t.id.substringBefore(':')) {
     "voice", "part" -> s.voice(t.id.substringAfter(':'))
     "src" -> s.sources.firstOrNull { it.id == t.id.substringAfter(':') }?.voiceId?.let { s.voice(it) }
-    else -> null.also { k.length }
+    else -> null
 }
 
 /** Trabajos largos con modelos: sobreviven a la pantalla. */
@@ -262,13 +260,13 @@ class TakesVM(id: String, val voiceId: String) : PlayerViewModel(id) {
     override fun tracks(s: Song) = SongTracks.full(repo, others(s)) + (s.voice(voiceId)?.activeTakes.orEmpty().map { SongTracks.take(repo, s, voiceId, it.id, true) })
     override fun live(t: Transport, s: Song) {
         val l = local.value; val on = active(s, l)
+        SongTracks.sync(t.tracks, others(s), asExport = false)
         for (tr in t.tracks) {
             val take = s.voice(voiceId)?.take(tr.id.substringAfter(':').takeIf { tr.id.startsWith("take:") })
-            if (take == null) { tr.muted = !l.guide; continue }
+            if (take == null) { if (!l.guide) tr.muted = true; continue }
+            SongTracks.sync(tr, s, take, applyTrim = true)
             tr.muted = take.id != on?.id
-            tr.offsetFrames = take.audioOffsetFrames(s.sampleRate)
-            tr.inFrame = l.dragIn?.takeIf { take.id == on?.id }?.let(s::msToFrame) ?: take.effectiveIn(s.sampleRate)
-            tr.outFrame = l.dragOut?.takeIf { take.id == on?.id }?.let(s::msToFrame) ?: take.effectiveOut(s.sampleRate, s.lengthFrames)
+            if (take.id == on?.id) { l.dragIn?.let { tr.inFrame = s.msToFrame(it) }; l.dragOut?.let { tr.outFrame = s.msToFrame(it) } }
         }
         if (l.loop && on != null) t.setLoop(on.effectiveIn(s.sampleRate), on.effectiveOut(s.sampleRate, s.lengthFrames)) else t.setLoop(s.layout.rangeInFrame, s.layout.rangeOutFrame)
     }
@@ -309,22 +307,17 @@ class TakesVM(id: String, val voiceId: String) : PlayerViewModel(id) {
 
 class MixVM(id: String) : PlayerViewModel(id) {
     val solo = MutableStateFlow<String?>(null)
-    private val base = HashMap<String, Float>()
     val ui: StateFlow<MixUi?> = combine(song, playing, solo) { s, p, o -> s?.let { MixUi(it, p, emptyMap(), o) } }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
     init { begin(); viewModelScope.launch { solo.collectLatest { val t = transport.value; val s = song.value; if (t != null && s != null) live(t, s) } } }
 
     override fun key(s: Song) = soundKey(s)
     override fun reverb(s: Song) = s.mix.reverb to s.mix.reverbSize
     /** Todas las pistas del video a volumen de referencia; el volumen real se pone en [live]. */
-    override fun tracks(s: Song): List<MixTrack> = SongTracks.forExport(repo, s.copy(voices = s.voices.map { it.copy(gain = 1f, muted = false) }, mix = s.mix.copy(guideGain = 1f)))
+    override fun tracks(s: Song): List<MixTrack> = SongTracks.forExport(repo, s.copy(voices = s.voices.map { it.copy(muted = false) }, mix = s.mix.copy(guideGain = 1f)))
     override fun live(t: Transport, s: Song) {
-        if (t.tracks.any { "${System.identityHashCode(t)}${it.id}" !in base }) { base.clear(); t.tracks.forEach { base["${System.identityHashCode(t)}${it.id}"] = it.gain } }
-        for (tr in t.tracks) {
-            val g = base["${System.identityHashCode(t)}${tr.id}"] ?: 1f
-            val v = s.voice(tr.id.substringAfter(':')).takeIf { tr.id.startsWith("voice:") }
-            if (v != null) { tr.gain = g * v.gain; tr.pan = v.pan; tr.muted = v.muted || solo.value.let { it != null && it != v.id } }
-            else { tr.gain = g * s.mix.guideGain; tr.muted = solo.value != null || s.mix.guideGain <= 0f }
-        }
+        SongTracks.sync(t.tracks, s, asExport = true)
+        val only = solo.value
+        if (only != null) for (tr in t.tracks) tr.muted = tr.id != "voice:$only"
         t.setReverb(s.mix.reverb, s.mix.reverbSize)
     }
     fun levels(): Map<String, Float> = transport.value?.tracks.orEmpty().filter { it.id.startsWith("voice:") }.associate { it.id.substringAfter(':') to it.level }

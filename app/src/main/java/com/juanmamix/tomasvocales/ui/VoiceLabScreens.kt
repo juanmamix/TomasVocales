@@ -147,6 +147,7 @@ data class TrashItem(val songId: String, val voiceId: String, val takeId: String
 @Composable
 fun SettingsScreen(s: Settings, route: String?, calibrated: Double?, used: Long, trash: List<TrashItem>, modelReady: Boolean, back: () -> Unit, range: () -> Unit, calibrate: () -> Unit, restore: (TrashItem) -> Unit, empty: () -> Unit, importBackup: () -> Unit, deleteModel: () -> Unit) {
     var confirm by remember { mutableStateOf(false) }
+    var legal by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         Encabezado("Tu voz y tu equipo", back)
         Opcion("Rango vocal", range, G.KEY, s.range?.let { "${nota(it.low)} a ${nota(it.high)}, cómodo de ${nota(it.comfortLow)} a ${nota(it.comfortHigh)}" } ?: "Sin medir")
@@ -160,7 +161,17 @@ fun SettingsScreen(s: Settings, route: String?, calibrated: Double?, used: Long,
         trash.forEach { t -> Opcion(t.text, { restore(t) }, G.RESTORE, t.detail) }
         if (trash.isNotEmpty()) Opcion("Vaciar la papelera", { confirm = true }, G.TRASH, danger = true)
         Seccion("Créditos")
-        T("Separación de voces: modelo UVR MDX-Net de Anjok07 y aufr33, con ONNX Runtime. Transcripción: Basic Pitch, de Spotify (Apache 2.0). Tipografías: Grenze Gotisch y Archivo, de Omnibus-Type (OFL). Todo corre en tu teléfono.", Tipo.dato, Modifier.padding(start = Margen, end = Margen, bottom = 40.dp))
+        T("Separación de voces: modelo UVR MDX-Net de Anjok07 y aufr33, con ONNX Runtime. Transcripción: Basic Pitch, de Spotify (Apache 2.0). Tipografías: Grenze Gotisch y Archivo, de Omnibus-Type (OFL). Todo corre en tu teléfono.", Tipo.dato, Modifier.padding(horizontal = Margen))
+        Opcion("Licencias", { legal = true })
+        Spacer(Modifier.height(32.dp))
+    }
+    if (legal) {
+        val am = androidx.compose.ui.platform.LocalContext.current.assets
+        val text = remember { licencias(am) }
+        Hoja({ legal = false }, "Licencias") { T(text, Tipo.dato, Modifier.padding(horizontal = Margen, vertical = 8.dp)) }
     }
     if (confirm) Confirmar("¿Vaciar la papelera?", "Esas tomas no se recuperan más.", "Vaciar", empty, { confirm = false }, danger = true)
 }
+
+private fun licencias(a: android.content.res.AssetManager, dir: String = "licenses"): String =
+    a.list(dir).orEmpty().joinToString("\n\n") { n -> val p = "$dir/$n"; if (a.list(p).isNullOrEmpty()) a.open(p).bufferedReader().use { it.readText().trim() } else licencias(a, p) }
