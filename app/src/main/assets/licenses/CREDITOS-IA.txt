@@ -1,0 +1,10 @@
+Separación de voz
+  Modelo UVR_MDXNET_9482, del proyecto Ultimate Vocal Remover (Anjok07 y colaboradores),
+  con la arquitectura MDX-Net de KUIELab. La app no lo incluye: lo descarga de
+  https://github.com/TRvlvr/model_repo
+
+Detección de notas
+  Basic Pitch, Copyright 2022 Spotify AB, licencia Apache 2.0 (ver basic-pitch/LICENSE y NOTICE).
+
+Ejecución de los modelos
+  ONNX Runtime, Copyright (c) Microsoft Corporation, licencia MIT.
