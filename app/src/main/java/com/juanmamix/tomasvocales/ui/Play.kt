@@ -21,7 +21,6 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -37,7 +36,9 @@ abstract class PlayerViewModel(songId: String) : SongViewModel(songId) {
     val transport: StateFlow<Transport?> = _t
     val preparing = MutableStateFlow(true)
     val failure = MutableStateFlow<String?>(null)
-    val playing: StateFlow<Boolean> = _t.flatMapLatest { t -> t?.state?.map { it.playing } ?: flowOf(false) }.stateIn(viewModelScope, SharingStarted.Eagerly, false)
+    /** Tocó «escuchar» antes de que estuviera listo: arranca solo apenas se pueda. */
+    private val want = MutableStateFlow(false)
+    val playing: StateFlow<Boolean> = _t.flatMapLatest { t -> t?.state?.map { it.playing } ?: want }.stateIn(viewModelScope, SharingStarted.Eagerly, false)
     private var lastFrame = 0L
 
     abstract fun key(s: Song): Any?
@@ -69,9 +70,11 @@ abstract class PlayerViewModel(songId: String) : SongViewModel(songId) {
             t.seek(lastFrame.coerceIn(0, s.lengthFrames)); applyLive(t, s)
             _t.value = t
             old?.release()
-            if (was) t.play()
+            if (was || want.value) t.play()
+            want.value = false
         } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Throwable) {
             android.util.Log.e("Player", "No se pudo preparar el sonido", e)
+            want.value = false
             failure.value = e.message ?: "No pude preparar el sonido"
         } finally { withContext(NonCancellable) { preparing.value = false } }
     }
@@ -85,7 +88,8 @@ abstract class PlayerViewModel(songId: String) : SongViewModel(songId) {
 
     fun ms(): Long { val t = _t.value ?: return 0; return t.positionFrames() * 1000 / t.sampleRate }
     fun playPause() {
-        val t = _t.value ?: return
+        val t = _t.value
+        if (t == null) { if (preparing.value) want.value = !want.value; return }
         if (t.state.value.playing) t.pause()
         else {
             val st = t.state.value; val a = st.loopIn; val b = st.loopOut; val p = t.positionFrames()
@@ -95,7 +99,7 @@ abstract class PlayerViewModel(songId: String) : SongViewModel(songId) {
         }
     }
     fun seek(ms: Long) { _t.value?.let { it.seek(ms * it.sampleRate / 1000) } }
-    fun pause() { _t.value?.pause() }
+    fun pause() { want.value = false; _t.value?.pause() }
     override fun onCleared() { _t.value?.release(); _t.value = null }
 }
 

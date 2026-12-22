@@ -101,7 +101,7 @@ fun SongScreen(ui: SongUi, clock: State<Long>, a: SongActions) {
             }
         }
         Row(Modifier.fillMaxWidth().height(60.dp).background(Ink.superficie), verticalAlignment = Alignment.CenterVertically) {
-            GlyphButton(if (ui.playing) G.PAUSE else G.PLAY, if (ui.playing) "Pausar" else "Escuchar todo", a.playPause, enabled = !ui.preparing, box = 60.dp)
+            GlyphButton(if (ui.playing) G.PAUSE else G.PLAY, if (ui.playing) "Pausar" else "Escuchar todo", a.playPause, box = 60.dp)
             val pos by remember { derivedStateOf { reloj(clock.value) } }
             T(if (ui.preparing) "Afinando…" else pos, Tipo.fila, Modifier.weight(1f))
             Tecla("Mezcla", a.mix, enabled = s.voices.isNotEmpty(), glyph = G.MIX, height = 60.dp)
