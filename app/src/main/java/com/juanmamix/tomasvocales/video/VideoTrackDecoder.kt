@@ -81,6 +81,8 @@ internal class VideoTrackDecoder(file: File, override val texture: Int, frameHan
     override var hasImage = false; private set
     val durationUs get() = vinfo.durationUs
 
+    val software = software || distrustHardware
+
     private class Out(val index: Int, val ptsUs: Long)
 
     private var inputDone = false
@@ -100,6 +102,8 @@ internal class VideoTrackDecoder(file: File, override val texture: Int, frameHan
     private var coverFromUs = 0L
     private var positioned = false
     private var lostImages = 0
+    private var idleSince = 0L
+    private var lastCall = 0L
 
     /** true si la textura ya tiene exactamente el cuadro del último pedido. */
     var settled = false; private set
@@ -117,7 +121,7 @@ internal class VideoTrackDecoder(file: File, override val texture: Int, frameHan
             st.setOnFrameAvailableListener({ synchronized(lock) { available++; lock.notifyAll() } }, frameHandler)
             sf = Surface(st)
             try {
-                codec = create(fmt.getString(MediaFormat.KEY_MIME)!!, software)
+                codec = create(fmt.getString(MediaFormat.KEY_MIME)!!, this.software)
                 codec!!.configure(fmt, sf, null, 0)
                 codec!!.start()
             } catch (e: Exception) {
@@ -168,7 +172,10 @@ internal class VideoTrackDecoder(file: File, override val texture: Int, frameHan
         settled = false
 
         val c = codec!!
-        var idleSince = 0L
+        // Entre pedidos muy separados no se puede saber si está trabado.
+        val entered = SystemClock.uptimeMillis()
+        if (entered - lastCall > 1_000) idleSince = 0L
+        lastCall = entered
         while (true) {
             next?.let { n ->
                 if (n.ptsUs <= target) {
@@ -181,24 +188,24 @@ internal class VideoTrackDecoder(file: File, override val texture: Int, frameHan
                 feed(c)
                 val i = c.dequeueOutputBuffer(buf, if (block) 10_000 else 0)
                 if (i >= 0) {
-                    idleSince = 0
+                    idleSince = 0L
                     val eos = buf.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0
                     if (eos) outputDone = true
                     if (eos && buf.size == 0) c.releaseOutputBuffer(i, false) else next = Out(i, buf.presentationTimeUs)
                     continue
                 }
                 if (i != MediaCodec.INFO_TRY_AGAIN_LATER) continue
+                val now = SystemClock.uptimeMillis()
+                if (idleSince == 0L) idleSince = now
+                else if (now - idleSince > (if (block) STALL_MS else STALL_LIVE_MS)) throw DecoderTrouble("El decodificador de video se trabó", null, false)
                 if (!block) {
                     // Reproduciendo, el cuadro es casi seguro el último: mostrarlo ya en vez de esperar al siguiente.
                     // (Y si el teléfono no llega a tiempo real, mostrar algo cada tanto en vez de congelarse.)
                     val k = candidate
-                    val late = !seekPending && SystemClock.uptimeMillis() - inFlightSince > 250
+                    val late = !seekPending && now - inFlightSince > 250
                     if (k != null && (k.ptsUs > target - 50_000 || late)) { candidate = null; show(k, target, false) }
                     return
                 }
-                val now = SystemClock.uptimeMillis()
-                if (idleSince == 0L) idleSince = now
-                else if (now - idleSince > STALL_MS) throw DecoderTrouble("El decodificador de video se trabó", null, false)
                 continue
             }
             val best = candidate ?: if (!positioned) next else null
@@ -301,13 +308,18 @@ internal class VideoTrackDecoder(file: File, override val texture: Int, frameHan
         private const val NONE = Long.MIN_VALUE / 4
         private const val JUMP_US = 1_500_000L
         private const val STALL_MS = 12_000L
+        private const val STALL_LIVE_MS = 4_000L
+
+        /** El decodificador del fabricante se trabó con un video que el de Android sí pudo leer: no insistir. */
+        @Volatile var distrustHardware = false
 
         private fun create(mime: String, software: Boolean): MediaCodec {
             if (software) {
-                val name = MediaCodecList(MediaCodecList.REGULAR_CODECS).codecInfos.firstOrNull {
-                    !it.isEncoder && it.isSoftwareOnly && !it.isAlias && it.supportedTypes.any { t -> t.equals(mime, true) }
-                }?.name
-                if (name != null) return MediaCodec.createByCodecName(name)
+                // isSoftwareOnly no alcanza: hay fabricantes que no lo declaran bien. Primero los de Android.
+                val names = MediaCodecList(MediaCodecList.REGULAR_CODECS).codecInfos
+                    .filter { !it.isEncoder && !it.isAlias && it.supportedTypes.any { t -> t.equals(mime, true) } }
+                    .sortedBy { if (it.name.startsWith("c2.android.") || it.name.startsWith("OMX.google.")) 0 else if (it.isSoftwareOnly) 1 else 2 }
+                names.firstOrNull()?.let { return MediaCodec.createByCodecName(it.name) }
             }
             return MediaCodec.createDecoderByType(mime)
         }

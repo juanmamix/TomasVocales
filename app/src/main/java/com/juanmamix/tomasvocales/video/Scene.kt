@@ -54,8 +54,7 @@ internal class SceneBuilder(
     private val layout = song.layout
     private val sr = song.sampleRate
     private val takes = GridLayouts.voicesInVideo(song).associate { it.id to it.finalTake!! }
-    val rangeIn = (layout.rangeInFrame ?: 0L).coerceIn(0L, song.lengthFrames)
-    val rangeOut = (layout.rangeOutFrame ?: song.lengthFrames).coerceIn(0L, song.lengthFrames)
+    private val rangeIn = GridLayouts.range(song).first
 
     fun at(frame: Long): Scene {
         val cells = GridLayouts.cellsAt(layout, song, frame).map { c ->

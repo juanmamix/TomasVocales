@@ -120,6 +120,22 @@ class GridLayoutsTest {
         assertEquals(listOf("v2"), GridLayouts.voicesInVideo(t).map { it.id })
     }
 
+    /** Al exportar un fragmento, las entradas cuentan desde su comienzo. */
+    @Test fun fragmentoEnEntradas() {
+        fun l(from: Double, to: Double) = VideoLayout(template = Template.ENTRANCES, rangeInFrame = (from * 48000).toLong(), rangeOutFrame = (to * 48000).toLong())
+        fun at(l: VideoLayout, sec: Double) = GridLayouts.cellsAt(l, song(null, 48000L * 4, 48000L * 8, 48000L * 12, layout = l), (sec * 48000).toLong()).map { it.voiceId }
+        // v0 canta 0–10 s, y las otras hasta el segundo 10 también (v3 queda sin nada).
+        assertEquals(listOf("v0", "v1"), at(l(5.0, 9.0), 5.0))          // ya venían cantando
+        assertEquals(listOf("v0", "v1"), at(l(3.8, 9.0), 3.8))          // entra enseguida: sin animación a medias
+        assertEquals(GridLayouts.cells(VideoLayout(), listOf("v0", "v1")), l(3.8, 9.0).let { GridLayouts.cellsAt(it, song(null, 48000L * 4, layout = it), (3.8 * 48000).toLong()) })
+        assertEquals(3, at(l(5.0, 9.0), 8.0).size)
+        assertEquals(listOf("v0", "v1"), at(l(5.0, 7.0), 6.9))          // v2 entra después del tramo
+        // En cualquier plantilla, quien no canta en el tramo no ocupa lugar; con "siempre", sí.
+        val s = song(null, 48000L * 4, layout = VideoLayout(rangeInFrame = 0, rangeOutFrame = 48000L * 3))
+        assertEquals(listOf("v0"), GridLayouts.voicesInVideo(s).map { it.id })
+        assertEquals(2, GridLayouts.voicesInVideo(s.copy(layout = s.layout.copy(silentMode = SilentMode.ALWAYS))).size)
+    }
+
     @Test fun recorteYEncuadre() {
         val c = Crop.of(9 / 16f, 1f) // vertical en celda cuadrada: todo el ancho, 9/16 del alto
         assertEquals(0f, c.l, 1e-5f); assertEquals(9 / 16f, c.b - c.t, 1e-5f); assertEquals(0.5f, (c.t + c.b) / 2, 1e-5f)
