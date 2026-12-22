@@ -47,6 +47,7 @@ import com.juanmamix.tomasvocales.music.NoteNames
 import com.juanmamix.tomasvocales.music.TimedLine
 import com.juanmamix.tomasvocales.record.RecPhase
 import com.juanmamix.tomasvocales.record.RecState
+import com.juanmamix.tomasvocales.record.TakeWarnings as W
 
 data class RecordUi(
     val song: Song, val voice: Voice, val rec: RecState, val lines: List<TimedLine>,
@@ -222,10 +223,19 @@ private fun Guardada(ui: RecordUi, a: RecordActions, modifier: Modifier) {
 }
 
 fun avisoToma(w: String): String? = when (w) {
-    "ruta_cambio" -> "Cambiaron los auriculares a mitad de la toma"
-    "sin_marcas_de_tiempo" -> "La sincronía es aproximada: escuchala antes de elegirla"
-    "sin_video" -> "Quedó solo el audio: el video falló"
-    "recuperada" -> "Recuperada después de un cierre inesperado"
-    "sin_calibrar" -> "Grabada sin calibrar estos auriculares"
+    W.NO_VIDEO -> "Quedó solo el audio: el video falló"
+    W.SHORT_VIDEO -> "El video se cortó antes que la voz"
+    W.NO_TIMESTAMPS -> "La sincronía es aproximada: escuchala antes de elegirla"
+    W.ROUTE_CHANGED -> "Cambiaron los auriculares a mitad de la toma"
+    W.HEADPHONES_UNPLUGGED -> "Se desconectaron los auriculares"
+    W.FOCUS_LOST -> "Otra app o una llamada la interrumpió"
+    W.DISK_FULL -> "Se llenó la memoria del teléfono"
+    W.MIC_FAILED -> "El micrófono dejó de responder"
+    W.AUDIO_FAILED -> "Se cortó el sonido de la guía"
+    W.CLIPPED -> "La voz satura: alejate un poco"
+    W.NOT_CALIBRATED -> "Grabada sin calibrar estos auriculares"
+    W.NO_HEADPHONES -> "Sin auriculares: se cuela la guía"
+    W.CLOCK_DRIFT -> "Puede correrse un poco hacia el final"
+    W.RECOVERED -> "Recuperada después de un cierre inesperado"
     else -> null
 }
