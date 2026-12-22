@@ -113,11 +113,12 @@ fun RecordScreen(ui: RecordUi, clock: State<Long>, trail: () -> List<PitchPoint>
                         phase == RecPhase.SAVING -> "Guardando la toma…"
                         phase == RecPhase.PREPARING -> "Preparando…"
                         phase == RecPhase.ERROR -> ui.rec.error ?: "Algo falló"
+                        !live && ui.rec.error != null -> ui.rec.error
                         s.focus != null -> "hasta ${reloj(s.focus!!.outMs)} · ${s.focus!!.name}"
                         else -> "de ${reloj(s.durationMs)}"
-                    }, Tipo.dato, maxLines = 2, color = if (phase == RecPhase.ERROR || phase == RecPhase.RECORDING && ui.rec.level < .004f) Ink.rubrica else Ink.tenue)
+                    }, Tipo.dato, maxLines = 3, color = if (!live && ui.rec.error != null || phase == RecPhase.RECORDING && ui.rec.level < .004f) Ink.rubrica else Ink.tenue)
                 }
-                BotonGrabar(live, enabled = ui.permission && ui.rec.cameraReady && phase != RecPhase.SAVING && phase != RecPhase.PREPARING, if (live) a.stop else a.start)
+                BotonGrabar(live, enabled = ui.permission && (ui.rec.cameraReady || ui.rec.error != null) && phase != RecPhase.SAVING && phase != RecPhase.PREPARING, if (live) a.stop else a.start)
             }
         }
         if (live) Box(Modifier.fillMaxSize().border(if (phase == RecPhase.RECORDING) 8.dp else 2.dp, Ink.rubrica))
