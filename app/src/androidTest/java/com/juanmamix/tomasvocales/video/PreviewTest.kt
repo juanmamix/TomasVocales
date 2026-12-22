@@ -53,8 +53,9 @@ class PreviewTest {
     }
     private fun Bitmap.counter(c: Cell) = (0 until 8).fold(0) { a, b -> a * 2 + if (light(at(c, 0.14f + b * 0.1f, 0.615f)) > 128) 1 else 0 }
 
+    /** Antes de que empiece el video de la toma se sostiene su primer cuadro. */
     private fun expected(song: Song, i: Int, songMs: Double) =
-        ((songMs + 1000.0 / 60 - song.voices[i].finalTake!!.videoOffsetMs(Synthetic.CAMERA_MS)) * 30 / 1000).toInt()
+        ((songMs + 1000.0 / 60 - song.voices[i].finalTake!!.videoOffsetMs(Synthetic.CAMERA_MS)) * 30 / 1000).toInt().coerceAtLeast(0)
 
     private fun waitFor(what: String, timeoutMs: Long = 20_000, get: () -> Any?, want: Any?) {
         val t0 = SystemClock.uptimeMillis()

@@ -20,20 +20,25 @@ internal data class EncoderSpec(
     /** Hay encoders que solo aceptan 1920×1088 acostado: se codifica girado y el MP4 lleva la rotación anotada. */
     val turned: Boolean = false,
     val maxBitrate: Int = Int.MAX_VALUE,
+    /**
+     * Videos que solo leemos nosotros (tandas, copias livianas): BT.601. Hay teléfonos cuya GPU convierte siempre
+     * con esa matriz, ignorando la que dice el archivo, y con BT.709 cada pasada correría los colores un poco más.
+     */
+    val internal: Boolean = false,
 ) {
     fun format(): MediaFormat = MediaFormat.createVideoFormat(MediaFormat.MIMETYPE_VIDEO_AVC, if (turned) height else width, if (turned) width else height).apply {
         setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatSurface)
         setInteger(MediaFormat.KEY_BIT_RATE, minOf(bitrate, maxBitrate))
         setInteger(MediaFormat.KEY_FRAME_RATE, FPS)
         setFloat(MediaFormat.KEY_I_FRAME_INTERVAL, gop)
-        setInteger(MediaFormat.KEY_COLOR_STANDARD, MediaFormat.COLOR_STANDARD_BT709)
+        setInteger(MediaFormat.KEY_COLOR_STANDARD, if (internal) MediaFormat.COLOR_STANDARD_BT601_NTSC else MediaFormat.COLOR_STANDARD_BT709)
         setInteger(MediaFormat.KEY_COLOR_RANGE, MediaFormat.COLOR_RANGE_LIMITED)
         setInteger(MediaFormat.KEY_COLOR_TRANSFER, MediaFormat.COLOR_TRANSFER_SDR_VIDEO)
     }
 
     companion object {
         /** Primer encoder que de verdad arranca con uno de los [sizes] (en orden de preferencia). */
-        fun choose(sizes: List<Pair<Int, Int>>, gop: Float = 1f, bitrate: (Int, Int) -> Int): EncoderSpec {
+        fun choose(sizes: List<Pair<Int, Int>>, gop: Float = 1f, internal: Boolean = false, bitrate: (Int, Int) -> Int): EncoderSpec {
             val list = MediaCodecList(MediaCodecList.REGULAR_CODECS)
             val all = list.codecInfos.filter { c -> c.isEncoder && !c.isAlias && c.supportedTypes.any { it.equals(MediaFormat.MIMETYPE_VIDEO_AVC, true) } }
             var last: Exception? = null
@@ -44,7 +49,7 @@ internal data class EncoderSpec(
                 val names = (listOfNotNull(list.findEncoderForFormat(plain)) + fit).distinct()
                 for (name in names) {
                     val top = all.firstOrNull { it.name == name }?.getCapabilitiesForType(MediaFormat.MIMETYPE_VIDEO_AVC)?.videoCapabilities?.bitrateRange?.upper
-                    val spec = EncoderSpec(name, w, h, bitrate(w, h), gop, turned, top ?: Int.MAX_VALUE)
+                    val spec = EncoderSpec(name, w, h, bitrate(w, h), gop, turned, top ?: Int.MAX_VALUE, internal)
                     try {
                         val c = MediaCodec.createByCodecName(name)
                         try { c.configure(spec.format(), null, null, MediaCodec.CONFIGURE_FLAG_ENCODE) } finally { c.release() }

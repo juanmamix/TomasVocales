@@ -137,7 +137,7 @@ internal class GridExport(
                 val ids = group.flatMap { it.voices }
                 val out = File(tmp, "tanda-${pass}.mp4")
                 val names = ids.mapNotNull { song.voice(it)?.name }.joinToString(", ")
-                val s = spec.copy(bitrate = batchBitrate(spec, ids.size))
+                val s = spec.copy(bitrate = batchBitrate(spec, ids.size), internal = true)
                 Mp4Writer(out).use { w ->
                     encodeVideo(context, s, w, frames, { report(it, "Preparando $names…") }) { scope ->
                         val look = open(scope, group, budget);
