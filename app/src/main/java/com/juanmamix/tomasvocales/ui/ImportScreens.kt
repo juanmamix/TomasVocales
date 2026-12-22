@@ -105,12 +105,17 @@ fun TracksScreen(
 
 /** Repertorio incluido: todo de dominio público. */
 @Composable
-fun CatalogScreen(entries: List<CatalogEntry>, playing: String?, back: () -> Unit, listen: (String) -> Unit, use: (String) -> Unit) {
+fun CatalogScreen(
+    entries: List<CatalogEntry>, playing: String?, back: () -> Unit, listen: (String) -> Unit, use: (String) -> Unit,
+    bringScore: (Famous) -> Unit = {}, bringAudio: (Famous) -> Unit = {}, original: (Famous) -> Unit = {}, busy: String? = null, error: String? = null,
+) {
+    var famous by remember { mutableStateOf<Famous?>(null) }
     var open by remember { mutableStateOf<String?>(null) }
     var tag by remember { mutableStateOf<String?>(null) }
     val tags = remember(entries) { entries.flatMap { it.tags }.groupingBy { it }.eachCount().filter { it.value > 1 }.entries.sortedByDescending { it.value }.map { it.key }.take(4) }
     Column(Modifier.fillMaxSize()) {
         Encabezado("Repertorio", back, "Con todas las voces escritas y la letra nota por nota.")
+        if (busy != null) Aviso(busy) else if (error != null) Aviso(error, color = Ink.rubrica)
         if (tags.size > 1) Riel(listOf<Pair<String?, String>>(null to "Todo") + tags.map { it to it.replaceFirstChar(Char::uppercase) }, tag, { tag = it }, Modifier.padding(horizontal = Margen))
         LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(vertical = 12.dp)) {
             items(entries.filter { tag == null || tag in it.tags }, key = { it.id }) { e ->
@@ -131,6 +136,38 @@ fun CatalogScreen(entries: List<CatalogEntry>, playing: String?, back: () -> Uni
                     }
                 }
             }
+            if (tag == null) for ((artist, songs) in FAMOUS.groupBy { it.artist }) {
+                item(key = "h$artist") { Seccion(artist) }
+                items(songs, key = { "f${it.title}" }) { f ->
+                    Column(Modifier.fillMaxWidth().clickable { famous = f }.padding(horizontal = Margen, vertical = 12.dp)) { T(f.title, Tipo.titulo2, maxLines = 1); T(f.why, Tipo.dato, Modifier.padding(top = 2.dp)) }
+                }
+            }
+        }
+    }
+    famous?.let { f ->
+        Hoja({ famous = null }, f.title) {
+            T("Esta tiene derechos de autor, así que no viene en la app. Con un MIDI, un .kar o una partitura que tengas armo las voces, la letra y te marco las partes con más coro.", Tipo.cuerpo, Modifier.padding(horizontal = Margen), Ink.tenue)
+            Spacer(Modifier.height(12.dp))
+            Opcion("Traer el MIDI o la partitura", { famous = null; bringScore(f) }, G.PLUS, ".mid, .kar o MusicXML")
+            Opcion("Tengo el audio", { famous = null; bringAudio(f) }, G.EAR, "Separo la voz de los instrumentos")
+            Opcion("Escuchar la original", { famous = null; original(f) }, G.YOUTUBE, "El video oficial, en YouTube")
+            Spacer(Modifier.height(16.dp))
         }
     }
 }
+
+/** Famosas con derechos vigentes: la app solo sabe el nombre. Las notas y la letra las trae cada persona. */
+data class Famous(val title: String, val artist: String, val why: String)
+
+val FAMOUS = listOf(
+    Famous("Bohemian Rhapsody", "Queen", "La parte de ópera es una pared de voces"),
+    Famous("Somebody to Love", "Queen", "Un coro gospel hecho entre tres"),
+    Famous("Don't Stop Me Now", "Queen", "Coros cortos y muy pegados"),
+    Famous("We Are the Champions", "Queen", "Armonías en cada estribillo"),
+    Famous("Fat Bottomed Girls", "Queen", "Arranca a capella, a varias voces"),
+    Famous("'39", "Queen", "Aire folk, con coro abierto"),
+    Famous("Because", "The Beatles", "Tres voces de principio a fin"),
+    Famous("God Only Knows", "The Beach Boys", "Un final en canon"),
+    Famous("Africa", "Toto", "Estribillo a muchas voces"),
+    Famous("Seminare", "Serú Girán", "Voces bien juntas, en castellano"),
+)

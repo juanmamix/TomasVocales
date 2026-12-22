@@ -78,4 +78,8 @@ class Capturas {
     @Test fun ajustes() = foto("19-ajustes") { SettingsScreen(com.juanmamix.tomasvocales.data.Settings(range = Fake.range), "WH-1000XM4", 184.0, 4_300_000_000, listOf(TrashItem("", "", "", "Tenor, toma 2", "Noche de paz · se borra en 12 días")), true, {}, {}, {}, {}, {}, {}, {}) }
     @Test fun youtube() = foto("20-youtube") { YouTubeScreen("Noche de paz", null, {}, {}) }
     @Test fun masAjustes() = foto("21-toma-ajustes", { rule.onNodeWithContentDescription("Más ajustes de la toma").performClick() }) { val v = Fake.voices[0]; TakesScreen(TakesUi(Fake.song, v, v.takes[2], v.takes[1], 0, peaks = Fake.peaks(), inMs = 1000, outMs = Fake.end - 1500L), clock(21000), TakesActions()) { Camara(it) } }
+    @Test fun partes() = foto("22-partes") { val ps = Fake.song.voices.mapNotNull { Fake.song.partOf(it) }; val d = com.juanmamix.tomasvocales.music.Fragments.density(ps, Fake.end); val ideas = com.juanmamix.tomasvocales.music.Fragments.suggest(ps, Fake.song.score!!.beats)
+        PartsScreen(PartsUi(Fake.song, ideas[0].startMs.toLong(), ideas[0].endMs.toLong(), ideas, FloatArray(d.size) { d[it] / d.max() }, false, 4, 4), clock(ideas[0].startMs + 3000L), PartsActions()) }
+    @Test fun cancionTramo() = foto("23-cancion-tramo") { val s = com.juanmamix.tomasvocales.data.Songs.addFragment(Fake.song, "amor, todo duerme ya", 6000, 24000); SongScreen(SongUi(s, lines = Fake.lines), clock(9300), SongActions()) }
+    @Test fun famosas() = foto("24-famosas", { rule.onNodeWithText("Bohemian Rhapsody").performClick() }) { CatalogScreen(emptyList(), null, {}, {}, {}) }
 }

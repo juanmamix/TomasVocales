@@ -51,7 +51,7 @@ data class VideoUi(val song: Song, val playing: Boolean = false, val job: JobInf
 class VideoActions(
     val back: () -> Unit = {}, val play: () -> Unit = {}, val seek: (Long) -> Unit = {}, val layout: ((VideoLayout) -> VideoLayout) -> Unit = {},
     val swap: (String, String) -> Unit = { _, _ -> }, val framing: (String, Framing) -> Unit = { _, _ -> }, val export: () -> Unit = {}, val cancel: () -> Unit = {},
-    val watch: (String) -> Unit = {}, val share: (String) -> Unit = {}, val dismiss: () -> Unit = {}, val record: (String) -> Unit = {},
+    val watch: (String) -> Unit = {}, val share: (String) -> Unit = {}, val dismiss: () -> Unit = {}, val record: (String) -> Unit = {}, val parts: () -> Unit = {},
 )
 
 @Composable
@@ -77,7 +77,7 @@ fun VideoScreen(ui: VideoUi, clock: State<Long>, a: VideoActions, preview: @Comp
         }
         Row(Modifier.fillMaxWidth().height(48.dp).background(Ink.superficie), verticalAlignment = Alignment.CenterVertically) {
             GlyphButton(if (ui.playing) G.PAUSE else G.PLAY, if (ui.playing) "Pausar" else "Ver", a.play)
-            Tira(clock, s.durationMs, a.seek, Modifier.weight(1f).height(48.dp).padding(vertical = 10.dp)) { melodia(s.score?.parts?.firstOrNull()?.notes.orEmpty(), s.durationMs, Ink.linea) }
+            Tira(clock, s.durationMs, a.seek, Modifier.weight(1f).height(48.dp).padding(vertical = 10.dp)) { melodia(s.score?.parts?.firstOrNull()?.notes.orEmpty(), s.durationMs, Ink.linea); fuera(s, Ink.superficie) }
             Spacer(Modifier.width(Margen))
         }
         val f = frame
@@ -95,6 +95,7 @@ fun VideoScreen(ui: VideoUi, clock: State<Long>, a: VideoActions, preview: @Comp
             }
             if (l.template == Template.LEAD && voices.isNotEmpty()) Riel(voices.map { it.id to it.initial }, l.leadVoiceId ?: voices.first().id, { id -> a.layout { it.copy(leadVoiceId = id) } }, Modifier.padding(horizontal = Margen))
             if (l.template == Template.ENTRANCES) T("Cada celda aparece cuando esa voz empieza a cantar.", Tipo.dato, Modifier.padding(horizontal = Margen))
+            Opcion(s.focus?.let { "Solo «${it.name}»" } ?: "Toda la canción", a.parts, G.LOOP, s.focus?.let { "${reloj(it.inMs)} a ${reloj(it.outMs)} · tocá para cambiar de parte" } ?: "${reloj(s.durationMs)} · tocá para hacer un video corto")
             Column {
                 Interruptor("Letra sincronizada", l.showLyrics, { v -> a.layout { it.copy(showLyrics = v) } })
                 Interruptor("Título al empezar", l.showTitle, { v -> a.layout { it.copy(showTitle = v) } })

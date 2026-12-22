@@ -97,7 +97,7 @@ fun RecordScreen(ui: RecordUi, clock: State<Long>, trail: () -> List<PitchPoint>
                 Row(Modifier.fillMaxWidth().height(56.dp).clickable { options = true }.padding(horizontal = Margen), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         T("Escuchás: ${nombre(ui.preset).lowercase()}", Tipo.fila, maxLines = 1)
-                        T((if (ui.startMs > 0) "Desde ${reloj(ui.startMs)}" else "Desde el principio") + " · cuenta ${ui.countIn}" + if (ui.metronome) " · metrónomo" else "", Tipo.dato)
+                        T((if (ui.startMs > 0 && ui.startMs != s.focus?.inMs) "Desde ${reloj(ui.startMs)}" else if (s.focus != null) "Solo «${s.focus!!.name}»" else "Desde el principio") + " · cuenta ${ui.countIn}" + if (ui.metronome) " · metrónomo" else "", Tipo.dato)
                     }
                     Glyph(G.MIX, Ink.tenue)
                 }
@@ -112,8 +112,9 @@ fun RecordScreen(ui: RecordUi, clock: State<Long>, trail: () -> List<PitchPoint>
                         phase == RecPhase.SAVING -> "Guardando la toma…"
                         phase == RecPhase.PREPARING -> "Preparando…"
                         phase == RecPhase.ERROR -> ui.rec.error ?: "Algo falló"
+                        s.focus != null -> "hasta ${reloj(s.focus!!.outMs)} · ${s.focus!!.name}"
                         else -> "de ${reloj(s.durationMs)}"
-                    }, Tipo.dato, color = if (phase == RecPhase.ERROR || phase == RecPhase.RECORDING && ui.rec.level < .004f) Ink.rubrica else Ink.tenue, maxLines = 2)
+                    }, Tipo.dato, maxLines = 2, color = if (phase == RecPhase.ERROR || phase == RecPhase.RECORDING && ui.rec.level < .004f) Ink.rubrica else Ink.tenue)
                 }
                 BotonGrabar(live, enabled = ui.permission && ui.rec.cameraReady && phase != RecPhase.SAVING && phase != RecPhase.PREPARING, if (live) a.stop else a.start)
             }
@@ -138,7 +139,7 @@ fun RecordScreen(ui: RecordUi, clock: State<Long>, trail: () -> List<PitchPoint>
         Riel(listOf(2 to "2", 3 to "3", 4 to "4", 8 to "8"), ui.countIn, a.countIn, Modifier.padding(horizontal = Margen))
         T("Empezar desde ${reloj(ui.startMs)}", Tipo.dato, Modifier.padding(start = Margen, end = Margen, top = 16.dp, bottom = 8.dp))
         val c = remember(ui.startMs) { mutableStateOf(ui.startMs) }
-        Tira(c, s.durationMs, a.from, Modifier.fillMaxWidth().height(56.dp).background(Ink.hondo).padding(horizontal = 0.dp), Ink.rubrica) { melodia(part?.notes.orEmpty(), s.durationMs, color) }
+        Tira(c, s.durationMs, a.from, Modifier.fillMaxWidth().height(56.dp).background(Ink.hondo).padding(horizontal = 0.dp), Ink.rubrica) { melodia(part?.notes.orEmpty(), s.durationMs, color); fuera(s, Ink.hondo) }
         Spacer(Modifier.height(20.dp))
         Banda("Listo", { options = false })
     }

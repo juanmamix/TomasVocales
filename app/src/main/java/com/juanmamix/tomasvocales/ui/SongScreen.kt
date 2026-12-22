@@ -29,6 +29,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.juanmamix.tomasvocales.data.Song
+import com.juanmamix.tomasvocales.data.Songs
 import com.juanmamix.tomasvocales.data.VocalRange
 import com.juanmamix.tomasvocales.data.Voice
 import com.juanmamix.tomasvocales.jobs.JobInfo
@@ -57,7 +58,7 @@ class SongActions(
     val setKey: (Int) -> Unit = {}, val setOctave: (String, Int) -> Unit = { _, _ -> }, val applyFit: () -> Unit = {}, val measureRange: () -> Unit = {},
     val addVoice: (String, String) -> Unit = { _, _ -> }, val editVoice: (Voice) -> Unit = {}, val removeVoice: (String) -> Unit = {}, val move: (String, Int) -> Unit = { _, _ -> },
     val duplicateVoice: (String) -> Unit = {}, val pasteLyrics: (String) -> Unit = {}, val youtube: () -> Unit = {}, val addTracks: () -> Unit = {}, val separate: () -> Unit = {},
-    val transcribe: (String) -> Unit = {}, val cancelJob: () -> Unit = {}, val dismissJob: () -> Unit = {}, val exportMidi: () -> Unit = {},
+    val transcribe: (String) -> Unit = {}, val parts: () -> Unit = {}, val whole: () -> Unit = {}, val cancelJob: () -> Unit = {}, val dismissJob: () -> Unit = {}, val exportMidi: () -> Unit = {},
 )
 
 @Composable
@@ -68,15 +69,24 @@ fun SongScreen(ui: SongUi, clock: State<Long>, a: SongActions) {
     var edit by remember { mutableStateOf<Voice?>(null) }
     var add by remember { mutableStateOf(false) }
     var lyrics by remember { mutableStateOf(false) }
-    val next = s.voices.firstOrNull { it.finalTake == null && it.activeTakes.isEmpty() } ?: s.voices.firstOrNull { it.finalTake == null }
+    fun takes(v: Voice) = Songs.takesInFocus(s, v)
+    val next = s.voices.firstOrNull { it.finalTake == null && takes(it).isEmpty() } ?: s.voices.firstOrNull { it.finalTake == null }
 
     Column(Modifier.fillMaxSize()) {
         Encabezado(s.title, a.back, listOfNotNull(s.subtitle.ifBlank { null }, progreso(s), reloj(s.durationMs)).joinToString(" · ")) {
             if (s.score != null || s.sources.isNotEmpty()) Tecla(if (s.transpose == 0) "Tono" else "Tono %+d".format(s.transpose), { key = true }, glyph = G.KEY)
             GlyphButton(G.MORE, "Más opciones", { menu = true })
         }
+        if (s.voices.isNotEmpty()) Row(Modifier.fillMaxWidth().height(52.dp).background(if (s.focus != null) Ink.alta else Ink.superficie).clickable(onClick = a.parts).padding(start = Margen), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                T(s.focus?.name ?: "Toda la canción", Tipo.fila, maxLines = 1)
+                T(s.focus?.let { "${reloj(it.inMs)} a ${reloj(it.outMs)}" } ?: "Tocá para cantar solo una parte", Tipo.dato, maxLines = 1)
+            }
+            if (s.score != null) Canvas(Modifier.width(110.dp).height(32.dp)) { mapa(s, s.focus?.inMs ?: 0, s.focus?.outMs ?: s.durationMs) }
+            if (s.focus != null) GlyphButton(G.CLOSE, "Volver a toda la canción", a.whole) else Spacer(Modifier.width(Margen))
+        }
         ui.job?.let { JobLine(it, a.cancelJob, a.dismissJob) }
-        if (ui.lines.isNotEmpty()) Letra(ui.lines, clock, Ink.texto, Modifier.fillMaxWidth().padding(horizontal = Margen).height(84.dp))
+        if (ui.lines.isNotEmpty()) Letra(ui.lines, clock, Ink.texto, Modifier.fillMaxWidth().padding(horizontal = Margen).padding(top = 14.dp).height(84.dp))
         LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             if (s.voices.isEmpty()) item {
                 Vacio("V", "Todavía no hay voces", "Sumá las que quieras grabar. Si tenés un MIDI o una partitura, cada pista puede ser una voz.", Modifier.padding(top = 16.dp))
@@ -100,7 +110,7 @@ fun SongScreen(ui: SongUi, clock: State<Long>, a: SongActions) {
         when {
             s.voices.isEmpty() -> Banda("Agregar voces", { add = true }, glyph = G.PLUS)
             next == null -> Banda("Armar el video", a.video, glyph = G.VIDEO)
-            next.activeTakes.isNotEmpty() -> Banda("Elegir toma de ${next.name}", { a.voice(next.id) }, bg = Ink.voz(next.colorIndex))
+            takes(next).isNotEmpty() -> Banda("Elegir toma de ${next.name}", { a.voice(next.id) }, bg = Ink.voz(next.colorIndex))
             else -> Banda("Grabar ${next.name}", { a.record(next.id) }, bg = Ink.voz(next.colorIndex), glyph = G.MIC)
         }
     }
@@ -123,27 +133,35 @@ private fun VoiceRow(s: Song, v: Voice, clock: State<Long>, inRange: Float?, mut
     val color = Ink.voz(v.colorIndex)
     val part = s.partOf(v)
     Row(Modifier.fillMaxWidth().height(76.dp).background(Ink.fondo)) {
-        Box(Modifier.tocar(open, menu)) { Capitular(v, 76.dp, Modifier.compartida("cap-${v.id}")) }
+        Box(Modifier.tocar(open, menu)) { Capitular(v, 76.dp, Modifier.compartida("cap-${v.id}"), llenado(s, v)) }
         Column(Modifier.weight(1f).fillMaxHeight()) {
             Row(Modifier.fillMaxWidth().height(38.dp).tocar(open, menu).padding(start = 14.dp), verticalAlignment = Alignment.CenterVertically) {
                 T(v.name, Tipo.fila, color = if (muted) Ink.linea else Ink.texto, maxLines = 1)
                 Spacer(Modifier.width(10.dp))
-                val n = v.activeTakes.size
+                val n = Songs.takesInFocus(s, v).size
                 T(
                     when {
                         v.finalTake != null -> "Toma ${v.finalTake!!.number}"
                         n > 0 -> if (n == 1) "1 toma sin elegir" else "$n tomas sin elegir"
-                        inRange != null && inRange < .85f -> "${((1 - inRange) * 100).toInt()} % fuera de tu rango"
+                        inRange != null && inRange < .85f -> "${Math.round((1 - inRange) * 100)} % fuera de tu rango"
                         else -> ""
                     }, Tipo.dato, Modifier.weight(1f), if (v.finalTake == null && n == 0) Ink.rubrica else Ink.tenue, maxLines = 1,
                 )
             }
             Tira(clock, s.durationMs, seek, Modifier.fillMaxWidth().height(34.dp).padding(start = 14.dp)) {
                 melodia(part?.notes.orEmpty(), s.durationMs, if (v.finalTake != null && !muted) color else Ink.linea)
+                fuera(s)
             }
         }
         GlyphButton(if (muted) G.CLOSE else G.EAR, if (muted) "Volver a escuchar ${v.name}" else "Silenciar ${v.name}", mute, Modifier.fillMaxHeight(), if (muted) Ink.linea else Ink.tenue)
     }
+}
+
+/** Apaga lo que queda fuera del tramo elegido. */
+fun androidx.compose.ui.graphics.drawscope.DrawScope.fuera(s: Song, bg: androidx.compose.ui.graphics.Color = Ink.fondo) {
+    val f = s.focus ?: return; val k = size.width / s.durationMs.coerceAtLeast(1)
+    drawRect(bg, size = size.copy(width = f.inMs * k), alpha = .72f)
+    drawRect(bg, androidx.compose.ui.geometry.Offset(f.outMs * k, 0f), size.copy(width = (size.width - f.outMs * k).coerceAtLeast(0f)), .72f)
 }
 
 @Composable
@@ -187,7 +205,7 @@ fun KeySheet(ui: SongUi, a: SongActions, close: () -> Unit) = Hoja(close, "Tono"
     Spacer(Modifier.height(16.dp))
 }
 
-private fun pct(f: Float) = "${(f * 100).toInt()} %"
+private fun pct(f: Float) = "${Math.round(f * 100)} %"
 
 @Composable
 private fun Paso(name: String, value: String, down: () -> Unit, up: () -> Unit, canDown: Boolean, canUp: Boolean, v: Voice? = null) {

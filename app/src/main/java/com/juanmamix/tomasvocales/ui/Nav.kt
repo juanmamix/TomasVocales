@@ -22,6 +22,7 @@ object R0 {
     fun grabar(id: String, voice: String, from: Long = 0) = "grabar/$id/$voice?from=$from"
     fun mezcla(id: String) = "mezcla/$id"
     fun video(id: String) = "video/$id"
+    fun partes(id: String) = "partes/$id"
     fun youtube(id: String) = "youtube/$id"
 }
 

@@ -96,10 +96,16 @@ class SongRepository(filesDir: File) {
         return saved
     }
 
-    fun trashTake(songId: String, voiceId: String, takeId: String) = updateVoice(songId, voiceId) { v ->
-        v.copy(
-            takes = v.takes.map { if (it.id == takeId) it.copy(deletedAt = System.currentTimeMillis()) else it },
-            finalTakeId = v.finalTakeId.takeIf { it != takeId },
+    fun trashTake(songId: String, voiceId: String, takeId: String) = update(songId) { s ->
+        s.copy(
+            voices = s.voices.map { v ->
+                if (v.id != voiceId) v
+                else v.copy(
+                    takes = v.takes.map { if (it.id == takeId) it.copy(deletedAt = System.currentTimeMillis()) else it },
+                    finalTakeId = v.finalTakeId.takeIf { it != takeId },
+                )
+            },
+            stash = s.stash.mapValues { (_, m) -> m.filterValues { it != takeId } },
         )
     }
 

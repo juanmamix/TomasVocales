@@ -41,6 +41,7 @@ data class TakesUi(
     val playing: Boolean = false, val guide: Boolean = true, val loop: Boolean = false,
     val peaks: FloatArray = FloatArray(0),
     val inMs: Long = 0, val outMs: Long = 0,
+    val takes: List<Take> = voice.activeTakes,
 ) { val active get() = if (side == 0) a else b ?: a }
 
 class TakesActions(
@@ -88,12 +89,12 @@ fun TakesScreen(ui: TakesUi, clock: State<Long>, a: TakesActions, video: @Compos
             GlyphButton(G.LOOP, "Repetir en bucle", { a.loop(!ui.loop) }, color = if (ui.loop) color else Ink.linea, box = 56.dp)
             GlyphButton(G.MIX, "Más ajustes de la toma", { fine = true }, box = 56.dp)
         }
-        LazyColumn(Modifier.fillMaxWidth().height(if (v.activeTakes.size > 2) 156.dp else (52 * v.activeTakes.size + 52).dp), contentPadding = PaddingValues(vertical = 0.dp)) {
-            items(v.activeTakes, key = { it.id }) { k ->
+        LazyColumn(Modifier.fillMaxWidth().height(if (ui.takes.size > 2) 156.dp else (52 * ui.takes.size + 52).dp), contentPadding = PaddingValues(vertical = 0.dp)) {
+            items(ui.takes, key = { it.id }) { k ->
                 val sel = k.id == ui.a?.id || k.id == ui.b?.id
                 Row(Modifier.fillMaxWidth().height(52.dp).clickable { a.assign(k.id) }.padding(start = Margen, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     T("Toma ${k.number}", Tipo.fila, Modifier.width(88.dp), if (sel) Ink.texto else Ink.tenue)
-                    T(listOfNotNull(k.tuning?.let { "$it % afinada" }, k.warnings.firstNotNullOfOrNull(::avisoToma)).joinToString(" · "), Tipo.dato, Modifier.weight(1f), if (k.warnings.any { avisoToma(it) != null }) Ink.rubrica else Ink.tenue, maxLines = 1)
+                    T(listOfNotNull(if (ui.song.focus == null && k.outFrame != null && k.outFrame - (k.inFrame ?: 0) < ui.song.lengthFrames * 8 / 10) "${reloj(ui.song.frameToMs(k.inFrame ?: 0))} a ${reloj(ui.song.frameToMs(k.outFrame))}" else null, k.tuning?.let { "$it % afinada" }, k.warnings.firstNotNullOfOrNull(::avisoToma)).joinToString(" · "), Tipo.dato, Modifier.weight(1f), if (k.warnings.any { avisoToma(it) != null }) Ink.rubrica else Ink.tenue, maxLines = 1)
                     if (k.id == v.finalTakeId) T("Final", Tipo.fila, Modifier.padding(horizontal = 12.dp), color)
                     else if (k.id == ui.a?.id) T("A", Tipo.fila, Modifier.padding(horizontal = 12.dp)) else if (k.id == ui.b?.id) T("B", Tipo.fila, Modifier.padding(horizontal = 12.dp))
                 }

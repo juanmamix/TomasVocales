@@ -57,6 +57,8 @@ import com.juanmamix.tomasvocales.data.Voice
 
 /** Cuánto se llena la capitular: sin tomas 0, con tomas ½, con toma final 1. */
 fun llenado(v: Voice) = if (v.finalTake != null) 1f else if (v.activeTakes.isNotEmpty()) .5f else 0f
+/** Lo mismo, contando solo las tomas del tramo activo. */
+fun llenado(s: com.juanmamix.tomasvocales.data.Song, v: Voice) = if (v.finalTake != null) 1f else if (com.juanmamix.tomasvocales.data.Songs.takesInFocus(s, v).isNotEmpty()) .5f else 0f
 fun estado(v: Voice) = when {
     v.finalTake != null -> "toma final lista"
     v.activeTakes.isNotEmpty() -> "falta elegir"

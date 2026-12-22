@@ -38,7 +38,7 @@ class RecordingController(private val context: Context, private val repo: SongRe
     val state: StateFlow<RecState> get() = TODO("audio")
     fun bindCamera(owner: LifecycleOwner, surface: Preview.SurfaceProvider): Unit = TODO("audio")
     /** Arranca desde [startFrame] (con cuenta previa antes) hasta que se llame a stop() o termine la canción. */
-    fun start(startFrame: Long, preset: GuidePreset, countInBeats: Int, metronome: Boolean): Unit = TODO("audio")
+    fun start(startFrame: Long, preset: GuidePreset, countInBeats: Int, metronome: Boolean, endFrame: Long? = null): Unit = TODO("audio")
     /** Posición de la canción que se está oyendo ahora (puede ser negativa/anterior a startFrame en la cuenta). */
     fun positionFrames(): Long = TODO("audio")
     fun stop(): Unit = TODO("audio")

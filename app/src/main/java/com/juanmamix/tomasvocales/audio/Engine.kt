@@ -21,15 +21,18 @@ class MixTrack(
     val id: String,
     val file: File,
     val channels: Int,
-    val offsetFrames: Long,
+    offsetFrames: Long,
     val bus: Bus,
     gain: Float = 1f,
     pan: Float = 0f,
     muted: Boolean = false,
     /** Fuera de [inFrame, outFrame) la pista calla, con fundido de 30 ms. */
-    val inFrame: Long = Long.MIN_VALUE,
-    val outFrame: Long = Long.MAX_VALUE,
+    inFrame: Long = Long.MIN_VALUE,
+    outFrame: Long = Long.MAX_VALUE,
 ) {
+    @Volatile var offsetFrames = offsetFrames
+    @Volatile var inFrame = inFrame
+    @Volatile var outFrame = outFrame
     @Volatile var gain = gain
     @Volatile var pan = pan
     @Volatile var muted = muted
