@@ -49,13 +49,13 @@ class RecorridoTest {
         }
         return null
     }
-    private fun ve(t: String, ms: Long = 20_000): UiObject2 = busca(t, ms) ?: run { foto("FALTA-${t.filter { it.isLetterOrDigit() }.take(20)}"); error("No aparece «$t»") }
+    private fun ve(t: String, ms: Long = 20_000): UiObject2 = busca(t, ms) ?: run { foto("FALTA-${t.filter { it.isLetterOrDigit() }.take(20)}"); error("No aparece «$t». En pantalla: " + d.findObjects(By.pkg(ctx.packageName)).mapNotNull { runCatching { it.text ?: it.contentDescription }.getOrNull() }.joinToString(" | ").take(600)) }
     private fun toca(t: String, ms: Long = 20_000) { val b = ve(t, ms).visibleBounds; d.click(b.centerX(), b.centerY()); Thread.sleep(400) }
 
     @Test fun deCeroAVideo() {
         d.wakeUp()
         ctx.startActivity(ctx.packageManager.getLaunchIntentForPackage(ctx.packageName)!!.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NEW_TASK))
-        ve("Tus", 60_000); foto("biblioteca")
+        ve("Nueva canción", 60_000); foto("biblioteca")
         App.prefs.update { it.copy(range = VocalRange(43, 67, 47, 62)) }
 
         toca("Repertorio para"); ve("Noche de paz"); foto("repertorio")
@@ -106,7 +106,7 @@ class RecorridoTest {
             val ms = r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)!!.toLong(); assertTrue("dura $ms", ms in 4800..5300)
             File(dir, "cuadro.png").outputStream().use { o -> r.getFrameAtTime(2_500_000)!!.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, o) }
         }
-        d.pressBack(); d.pressBack(); ve("Tus"); foto("biblioteca-final")
+        d.pressBack(); d.pressBack(); ve("Nueva canción"); foto("biblioteca-final")
 
         toca("Ajustes de sonido"); ve("Papelera"); foto("ajustes")
         toca("Rango vocal"); toca("Medir de nuevo"); Thread.sleep(2000); foto("rango"); toca("Listo"); Thread.sleep(500); foto("rango-sin-voz")

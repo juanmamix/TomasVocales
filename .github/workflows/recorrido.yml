@@ -3,8 +3,11 @@ name: Recorrido en emulador
 # Usa la app de verdad: abre el repertorio, graba, compara, mezcla y exporta. Deja capturas de cada paso.
 on:
   push:
-    branches: [pruebas]
+    branches: ['pruebas*', '!pruebas-resultado*']
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   recorrido:
@@ -37,6 +40,14 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-front emulated -camera-back emulated
           disable-animations: true
           script: bash .github/recorrido.sh
+      # También en una rama suelta (se pisa en cada corrida), para verlas sin descargar nada.
+      - name: Dejar capturas en una rama
+        if: always()
+        run: |
+          mkdir -p salida && cp -r recorrido/. salida/ && cd salida && find . -size +20M -delete
+          git init -q -b tmp && git add -A
+          git -c user.name=robot -c user.email=robot@users.noreply.github.com commit -qm "Resultado de ${{ github.sha }}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" "tmp:pruebas-resultado-${{ github.ref_name }}"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
