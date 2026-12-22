@@ -35,7 +35,7 @@ internal object AacEncoder {
             // Se completa con silencio adelante hasta un número entero de paquetes, y esos se tiran.
             val drop = (delay + PACKET - 1) / PACKET
             val pad = drop * PACKET - delay
-            val (fmt, packets) = run(sr, totalFrames + pad + drop * PACKET, onProgress) { dst, at, n ->
+            val (fmt, packets) = run(sr, totalFrames + pad + (drop + 2) * PACKET, onProgress) { dst, at, n ->
                 var i = 0
                 while (at + i < pad && i < n) { dst[2 * i] = 0; dst[2 * i + 1] = 0; i++ }
                 if (i > 0) i else if (at < pad + totalFrames) source.read(dst, minOf(n.toLong(), pad + totalFrames - at).toInt()) else 0
@@ -140,7 +140,7 @@ internal object AacEncoder {
         return (outFormat ?: error("El codificador de audio no entregó formato")) to packets
     }
 
-    private fun decodeLeft(fmt: MediaFormat, packets: List<ByteArray>): ShortArray {
+    fun decodeLeft(fmt: MediaFormat, packets: List<ByteArray>): ShortArray {
         val sr = fmt.getInteger(MediaFormat.KEY_SAMPLE_RATE)
         val codec = MediaCodec.createDecoderByType(MediaFormat.MIMETYPE_AUDIO_AAC)
         val out = ShortArray(packets.size * PACKET + 8192)

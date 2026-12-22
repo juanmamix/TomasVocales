@@ -17,8 +17,12 @@ import java.nio.ByteBuffer
 internal const val FPS = 30
 
 /** Encoder H.264 concreto (por nombre) con un tamaño que ese encoder acepta. */
-internal data class EncoderSpec(val codec: String, val width: Int, val height: Int, val bitrate: Int, val gop: Float = 1f) {
-    fun format(): MediaFormat = MediaFormat.createVideoFormat(MediaFormat.MIMETYPE_VIDEO_AVC, width, height).apply {
+internal data class EncoderSpec(
+    val codec: String, val width: Int, val height: Int, val bitrate: Int, val gop: Float = 1f,
+    /** Hay encoders que solo aceptan 1920×1088 acostado: se codifica girado y el MP4 lleva la rotación anotada. */
+    val turned: Boolean = false,
+) {
+    fun format(): MediaFormat = MediaFormat.createVideoFormat(MediaFormat.MIMETYPE_VIDEO_AVC, if (turned) height else width, if (turned) width else height).apply {
         setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatSurface)
         setInteger(MediaFormat.KEY_BIT_RATE, bitrate)
         setInteger(MediaFormat.KEY_FRAME_RATE, FPS)
@@ -34,18 +38,19 @@ internal data class EncoderSpec(val codec: String, val width: Int, val height: I
             val list = MediaCodecList(MediaCodecList.REGULAR_CODECS)
             val all = list.codecInfos.filter { c -> c.isEncoder && !c.isAlias && c.supportedTypes.any { it.equals(MediaFormat.MIMETYPE_VIDEO_AVC, true) } }
             var last: Exception? = null
-            for ((w, h) in sizes) {
-                val plain = MediaFormat.createVideoFormat(MediaFormat.MIMETYPE_VIDEO_AVC, w, h)
-                val fit = all.filter { it.getCapabilitiesForType(MediaFormat.MIMETYPE_VIDEO_AVC).videoCapabilities?.isSizeSupported(w, h) == true }.map { it.name }
+            for ((w, h) in sizes) for (turned in if (h > w) listOf(false, true) else listOf(false)) {
+                val cw = if (turned) h else w; val ch = if (turned) w else h
+                val plain = MediaFormat.createVideoFormat(MediaFormat.MIMETYPE_VIDEO_AVC, cw, ch)
+                val fit = all.filter { it.getCapabilitiesForType(MediaFormat.MIMETYPE_VIDEO_AVC).videoCapabilities?.isSizeSupported(cw, ch) == true }.map { it.name }
                 val names = (listOfNotNull(list.findEncoderForFormat(plain)) + fit).distinct()
                 for (name in names) {
-                    val spec = EncoderSpec(name, w, h, bitrate(w, h), gop)
+                    val spec = EncoderSpec(name, w, h, bitrate(w, h), gop, turned)
                     try {
                         val c = MediaCodec.createByCodecName(name)
                         try { c.configure(spec.format(), null, null, MediaCodec.CONFIGURE_FLAG_ENCODE) } finally { c.release() }
                         return spec
                     } catch (e: Exception) {
-                        Log.w("EncoderSpec", "$name no acepta $w×$h", e)
+                        Log.w("EncoderSpec", "$name no acepta $cw×$ch", e)
                         last = e
                     }
                 }
@@ -67,6 +72,9 @@ internal class Mp4Writer private constructor(private val muxer: MediaMuxer, priv
     private var audioIndex = 0
     private var videoSamples = 0
     private val info = MediaCodec.BufferInfo()
+
+    /** Antes de empezar: cuánto hay que girar el video (grados horarios) para verlo derecho. */
+    fun rotation(degrees: Int) = muxer.setOrientationHint(degrees)
 
     fun start(videoFormat: MediaFormat) {
         check(!started) { "El codificador cambió de formato a mitad del video" }
@@ -132,7 +140,8 @@ internal fun encodeVideo(
         encoder.start()
         val egl = own(EglCore())
         egl.attach(input)
-        val compositor = own(Compositor(context, spec.width, spec.height))
+        val compositor = own(Compositor(context, spec.width, spec.height, spec.turned))
+        if (spec.turned) writer.rotation(90)
         val draw = setup(PassScope(compositor, Handler(thread.looper), closers))
         val drain = Drain(encoder, writer)
         for (i in 0 until frames) {
@@ -200,22 +209,25 @@ internal class SafeSource(private val file: File, private val scope: PassScope, 
 
     fun advanceTo(timeUs: Long) {
         if (dead) return
+        // Otra fuente ya comprobó que el decodificador del fabricante se traba: no esperar a que pase de nuevo.
+        if (VideoTrackDecoder.distrustHardware && dec?.software == false && !hasImage) fallBack(null)
+        if (dead) return
         try { dec!!.advanceTo(timeUs) }
         catch (e: DecoderTrouble) {
             if (e.resources && !software) throw e
             fallBack(e)
-            if (!dead) try { dec!!.advanceTo(timeUs) } catch (e2: DecoderTrouble) { die(e2) }
+            if (!dead) try { dec!!.advanceTo(timeUs); if (e.cause == null) VideoTrackDecoder.distrustHardware = true } catch (e2: DecoderTrouble) { die(e2) }
         }
     }
 
-    private fun fallBack(e: Exception) {
+    private fun fallBack(e: Exception?) {
         dec?.close(); dec = null
         if (software) return die(e)
         software = true
         try { dec = VideoTrackDecoder(file, texture, scope.handler, true) } catch (e2: Exception) { die(e2) }
     }
 
-    private fun die(e: Exception) {
+    private fun die(e: Exception?) {
         Log.w("SafeSource", "Video inutilizable: ${file.name}", e)
         dec?.close(); dec = null
         dead = true

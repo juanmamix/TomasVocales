@@ -23,7 +23,10 @@ internal val VOICE_COLORS = intArrayOf(
  * Dibuja una [Scene] en el framebuffer actual: videos recortados y derechos, placas, iniciales,
  * título y letra. Lo usan la vista previa y el export. Todo desde el hilo del contexto GL.
  */
-internal class Compositor(context: Context?, private val w: Int, private val h: Int) : AutoCloseable {
+internal class Compositor(context: Context?, private val w: Int, private val h: Int,
+    /** Dibujar girado 90° a la izquierda (ver EncoderSpec.turned). */
+    private val turned: Boolean = false,
+) : AutoCloseable {
 
     /** Solo hace falta contexto (tipografías) para dibujar textos. */
     private val sprites by lazy { TextSprites(context!!) }
@@ -103,12 +106,13 @@ internal class Compositor(context: Context?, private val w: Int, private val h: 
         GLES20.glDisable(GLES20.GL_SCISSOR_TEST)
         GLES20.glClearColor(r, g, b, 1f)
         GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT)
-        GLES20.glViewport(ox, surfaceH - oy - h, w, h)
+        if (turned) GLES20.glViewport(0, 0, h, w) else GLES20.glViewport(ox, surfaceH - oy - h, w, h)
     }
 
     private fun fill(c: SceneCell) {
         GLES20.glEnable(GLES20.GL_SCISSOR_TEST)
-        GLES20.glScissor(ox + c.left, surfaceH - oy - c.bottom, c.width, c.height)
+        if (turned) GLES20.glScissor(c.top, c.left, c.height, c.width)
+        else GLES20.glScissor(ox + c.left, surfaceH - oy - c.bottom, c.width, c.height)
         GLES20.glClearColor(PLATE_R, PLATE_G, PLATE_B, 1f)
         GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT)
         GLES20.glDisable(GLES20.GL_SCISSOR_TEST)
@@ -228,7 +232,9 @@ internal class Compositor(context: Context?, private val w: Int, private val h: 
     private fun quad(aPos: Int, aTex: Int, l: Float, t: Float, r: Float, b: Float, uv: FloatArray) {
         val x0 = l / w * 2 - 1; val x1 = r / w * 2 - 1
         val y0 = 1 - t / h * 2; val y1 = 1 - b / h * 2
-        pos.clear(); pos.put(floatArrayOf(x0, y1, x1, y1, x0, y0, x1, y0)); pos.position(0)
+        pos.clear()
+        pos.put(if (turned) floatArrayOf(-y1, x0, -y1, x1, -y0, x0, -y0, x1) else floatArrayOf(x0, y1, x1, y1, x0, y0, x1, y0))
+        pos.position(0)
         tex.clear(); tex.put(uv); tex.position(0)
         GLES20.glEnableVertexAttribArray(aPos)
         GLES20.glVertexAttribPointer(aPos, 2, GLES20.GL_FLOAT, false, 0, pos)

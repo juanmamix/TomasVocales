@@ -2,6 +2,7 @@ package com.juanmamix.tomasvocales.video
 
 import com.juanmamix.tomasvocales.data.Aspect
 import com.juanmamix.tomasvocales.data.Framing
+import com.juanmamix.tomasvocales.data.SilentMode
 import com.juanmamix.tomasvocales.data.Song
 import com.juanmamix.tomasvocales.data.Template
 import com.juanmamix.tomasvocales.data.VideoLayout
@@ -22,10 +23,23 @@ object GridLayouts {
     /** Voces que entran con menos de esta diferencia entran juntas. */
     private const val GROUP_MS = 600
 
-    /** Voces que salen en el video, en orden: las que tienen toma final y no están silenciadas (todas, si están todas en silencio). */
+    /** Tramo que se exporta, en frames de la canción: [first, second). */
+    fun range(song: Song): Pair<Long, Long> =
+        (song.layout.rangeInFrame ?: 0L).coerceIn(0L, song.lengthFrames) to (song.layout.rangeOutFrame ?: song.lengthFrames).coerceIn(0L, song.lengthFrames)
+
+    /**
+     * Voces que salen en el video, en orden: las que tienen toma final y no están silenciadas. Si se exporta un
+     * tramo, las que no cantan nada ahí tampoco van (serían una placa todo el video), salvo con SilentMode.ALWAYS.
+     */
     fun voicesInVideo(song: Song): List<Voice> {
         val ready = song.videoOrder().filter { it.finalTake != null }
-        return ready.filter { !it.muted }.ifEmpty { ready }
+        val heard = ready.filter { !it.muted }.ifEmpty { ready }
+        if (song.layout.silentMode == SilentMode.ALWAYS) return heard
+        val (from, to) = range(song)
+        return heard.filter { v ->
+            val t = v.finalTake!!
+            t.effectiveIn(song.sampleRate) < to && t.effectiveOut(song.sampleRate, song.lengthFrames) > from
+        }.ifEmpty { heard }
     }
 
     /** Celdas para las voces dadas, en orden. En ENTRANCES es el estado con todas adentro. */
@@ -64,6 +78,7 @@ object GridLayouts {
 
     /**
      * Celdas en un instante: solo cambia en ENTRANCES (la grilla se reacomoda, animada, cuando entra una voz).
+     * Las entradas se cuentan desde el comienzo del tramo: quien ya venía cantando está desde el primer cuadro.
      * Hay que dibujarlas en el orden de la lista: la voz que entra va primero, y las demás la destapan al achicarse.
      */
     fun cellsAt(layout: VideoLayout, song: Song, frame: Long): List<Cell> {
@@ -74,8 +89,9 @@ object GridLayouts {
         val sr = song.sampleRate
         val dur = sr.toLong() * ENTER_MS / 1000
         val span = sr.toLong() * GROUP_MS / 1000
+        val from = range(song).first
         val groups = ArrayList<Pair<Long, HashSet<String>>>()
-        for ((id, at) in voices.map { it.id to it.finalTake!!.effectiveIn(sr) }.sortedBy { it.second }) {
+        for ((id, at) in voices.map { it.id to maxOf(from, it.finalTake!!.effectiveIn(sr)) }.sortedBy { it.second }) {
             val last = groups.lastOrNull()
             if (last != null && at - last.first < span) last.second.add(id) else groups.add(at to hashSetOf(id))
         }

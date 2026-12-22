@@ -43,8 +43,8 @@ internal class GridExport(
 
     private val sr = song.sampleRate
     private val voices = GridLayouts.voicesInVideo(song)
-    private val from = (song.layout.rangeInFrame ?: 0L).coerceIn(0L, song.lengthFrames)
-    private val to = (song.layout.rangeOutFrame ?: song.lengthFrames).coerceIn(0L, song.lengthFrames)
+    private val from = GridLayouts.range(song).first
+    private val to = GridLayouts.range(song).second
     private val frames = ((to - from) * FPS / sr + if ((to - from) * FPS % sr == 0L) 0 else 1).toInt()
     /** Desde qué cuadro dejó de poder leerse el video de cada voz. */
     private val brokenAt = HashMap<String, Int>()
