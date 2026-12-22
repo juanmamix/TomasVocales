@@ -234,6 +234,7 @@ fun avisoToma(w: String): String? = when (w) {
     W.MIC_FAILED -> "El micrófono dejó de responder"
     W.AUDIO_FAILED -> "Se cortó el sonido de la guía"
     W.UNDERRUN -> "La guía se entrecortó: revisá la sincronía"
+    W.SILENT -> "No se escuchó tu voz: revisá el micrófono"
     W.CLIPPED -> "La voz satura: alejate un poco"
     W.NOT_CALIBRATED -> "Grabada sin calibrar estos auriculares"
     W.NO_HEADPHONES -> "Sin auriculares: se cuela la guía"

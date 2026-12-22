@@ -460,6 +460,7 @@ class RecordingController(private val context: Context, private val repo: SongRe
 
             val (peak, rms) = Levels.measure(r.vocal, sr)
             if (out.underruns > 0) r.warnings += TakeWarnings.UNDERRUN
+            if (peak < SILENT_PEAK) r.warnings += TakeWarnings.SILENT
             if (r.clipped > 5) r.warnings += TakeWarnings.CLIPPED
 
             val off = take.audioOffsetFrames(sr)
@@ -467,7 +468,9 @@ class RecordingController(private val context: Context, private val repo: SongRe
                 .filter { it.first >= r.startFrame * 1000 / sr && it.first <= (take.outFrame ?: r.song.lengthFrames) * 1000 / sr }
             runCatching { PitchCurve.write(PitchCurve.file(repo.takesDir(songId), r.id), curve) }
             val part = r.song.voice(voiceId)?.let { r.song.partOf(it) }
-            val tuning = if (part == null) null else runCatching {
+            // Sin voz no hay afinación que medir: un «0 %» sería mentira.
+            val sung = curve.count { it.second.isFinite() && it.second > 0f } >= 20
+            val tuning = if (part == null || !sung) null else runCatching {
                 Tuning.score(part, take.transpose, curve, (a * 1000 / sr).toInt(), (take.effectiveOut(sr, r.song.lengthFrames) * 1000 / sr).toInt())
             }.getOrNull()
 
@@ -514,5 +517,7 @@ class RecordingController(private val context: Context, private val repo: SongRe
     private companion object {
         const val TAG = "Grabacion"
         const val MIN_FREE = 300L * 1024 * 1024
+        /** -40 dBFS: ni una voz suave queda por debajo. */
+        const val SILENT_PEAK = .01f
     }
 }

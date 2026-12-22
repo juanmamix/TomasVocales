@@ -43,6 +43,8 @@ object TakeWarnings {
     const val CLOCK_DRIFT = "deriva_de_relojes"
     /** La guía se entrecortó (teléfono muy cargado): desde ahí la toma puede quedar corrida. */
     const val UNDERRUN = "guia_entrecortada"
+    /** Casi no entró sonido por el micrófono. */
+    const val SILENT = "sin_voz"
     /** La agrega el repositorio al recuperar una toma después de un cierre inesperado. */
     const val RECOVERED = "recuperada"
 }

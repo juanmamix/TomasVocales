@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import com.juanmamix.tomasvocales.data.Song
 import com.juanmamix.tomasvocales.data.Take
 import com.juanmamix.tomasvocales.data.Voice
+import com.juanmamix.tomasvocales.record.TakeWarnings
 
 data class TakesUi(
     val song: Song, val voice: Voice,
@@ -94,7 +95,7 @@ fun TakesScreen(ui: TakesUi, clock: State<Long>, a: TakesActions, video: @Compos
                 val sel = k.id == ui.a?.id || k.id == ui.b?.id
                 Row(Modifier.fillMaxWidth().height(52.dp).clickable { a.assign(k.id) }.padding(start = Margen, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     T("Toma ${k.number}", Tipo.fila, Modifier.width(88.dp), if (sel) Ink.texto else Ink.tenue)
-                    T(listOfNotNull(if (ui.song.focus == null && k.outFrame != null && k.outFrame - (k.inFrame ?: 0) < ui.song.lengthFrames * 8 / 10) "${reloj(ui.song.frameToMs(k.inFrame ?: 0))} a ${reloj(ui.song.frameToMs(k.outFrame))}" else null, k.tuning?.let { "$it % afinada" }, k.warnings.firstNotNullOfOrNull(::avisoToma)).joinToString(" · "), Tipo.dato, Modifier.weight(1f), if (k.warnings.any { avisoToma(it) != null }) Ink.rubrica else Ink.tenue, maxLines = 1)
+                    T(listOfNotNull(if (ui.song.focus == null && k.outFrame != null && k.outFrame - (k.inFrame ?: 0) < ui.song.lengthFrames * 8 / 10) "${reloj(ui.song.frameToMs(k.inFrame ?: 0))} a ${reloj(ui.song.frameToMs(k.outFrame))}" else null, k.tuning?.let { "$it % afinada" }, k.warnings.sortedBy { it == TakeWarnings.NOT_CALIBRATED || it == TakeWarnings.NO_HEADPHONES }.firstNotNullOfOrNull(::avisoToma)).joinToString(" · "), Tipo.dato, Modifier.weight(1f), if (k.warnings.any { avisoToma(it) != null }) Ink.rubrica else Ink.tenue, maxLines = 1)
                     if (k.id == v.finalTakeId) T("Final", Tipo.fila, Modifier.padding(horizontal = 12.dp), color)
                     else if (k.id == ui.a?.id) T("A", Tipo.fila, Modifier.padding(horizontal = 12.dp)) else if (k.id == ui.b?.id) T("B", Tipo.fila, Modifier.padding(horizontal = 12.dp))
                 }

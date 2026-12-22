@@ -30,7 +30,10 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
       - name: Compilar
-        run: chmod +x gradlew && ./gradlew --no-daemon assembleDebug assembleDebugAndroidTest
+        run: |
+          chmod +x gradlew
+          # Un reintento: a veces se corta la descarga de alguna dependencia.
+          ./gradlew --no-daemon assembleDebug assembleDebugAndroidTest || { sleep 20; ./gradlew --no-daemon assembleDebug assembleDebugAndroidTest; }
       - name: Correr
         uses: reactivecircus/android-emulator-runner@v2
         with:

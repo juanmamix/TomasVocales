@@ -52,6 +52,9 @@ class RecorridoTest {
     private fun ve(t: String, ms: Long = 20_000): UiObject2 = busca(t, ms) ?: run { foto("FALTA-${t.filter { it.isLetterOrDigit() }.take(20)}"); error("No aparece «$t». En pantalla: " + d.findObjects(By.pkg(ctx.packageName)).mapNotNull { runCatching { it.text ?: it.contentDescription }.getOrNull() }.joinToString(" | ").take(600)) }
     private fun toca(t: String, ms: Long = 20_000) { val b = ve(t, ms).visibleBounds; d.click(b.centerX(), b.centerY()); Thread.sleep(400) }
 
+    /** Baja por la lista hasta que aparezca. */
+    private fun baja(t: String) { repeat(8) { if (busca(t, 600) != null) return; d.swipe(d.displayWidth / 2, d.displayHeight * 8 / 10, d.displayWidth / 2, d.displayHeight * 7 / 10, 25); Thread.sleep(400) }; ve(t, 500) }
+
     @Test fun deCeroAVideo() {
         d.wakeUp()
         ctx.startActivity(ctx.packageManager.getLaunchIntentForPackage(ctx.packageName)!!.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NEW_TASK))
@@ -96,7 +99,7 @@ class RecorridoTest {
 
         toca("Video"); ve("Exportar video"); Thread.sleep(4000); foto("video")
         toca("Franjas"); Thread.sleep(1500); foto("video-franjas"); toca("Grilla")
-        toca("720"); toca("Exportar video"); Thread.sleep(1500); foto("exportando")
+        baja("720"); Thread.sleep(600); toca("720"); foto("video-opciones"); toca("Exportar video"); Thread.sleep(1500); foto("exportando")
         ve("Tu coro está listo", 240_000); foto("listo")
         val uri = (App.jobs.jobs.value.first { it.id == "exp:${s.id}" }.status as com.juanmamix.tomasvocales.jobs.JobStatus.Done).result!!
         MediaMetadataRetriever().use { r ->

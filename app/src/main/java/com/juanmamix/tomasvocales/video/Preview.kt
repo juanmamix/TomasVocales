@@ -33,6 +33,8 @@ internal abstract class PreviewEngine(
         var file: File? = null
         var software = false
         var failures = 0
+        /** El decodificador del teléfono se quedó mudo con esta toma (no por falta de recursos). */
+        var stalled = false
         var retryAt = 0L
         var proxyAsked = false
     }
@@ -181,7 +183,9 @@ internal abstract class PreviewEngine(
             val dec = slot.dec ?: continue
             try {
                 if (dec.pump(shown * 1_000_000L / sr - (t.videoOffsetMs(delay) * 1000).toLong() + if (playing) 0 else frameTimeUs(0))) dirty = true
-            } catch (e: DecoderTrouble) { fail(slot, e) }
+                // Si el de Android sí pudo, no volver a esperar al otro en cada pantalla.
+                if (slot.stalled && dec.software && dec.hasImage) { slot.stalled = false; VideoTrackDecoder.distrustHardware = true }
+            } catch (e: DecoderTrouble) { if (e.cause == null && !e.resources && !dec.software) slot.stalled = true; fail(slot, e) }
         }
         val scene = scene(shown)
         if (!dirty && scene == lastScene) return
