@@ -1,9 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<menu xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto">
-    <item android:id="@+id/action_export" android:icon="@drawable/ic_movie" android:title="Exportar video" app:showAsAction="ifRoom" />
-    <item android:id="@+id/action_listen_all" android:title="Escuchar todas juntas" app:showAsAction="never" />
-    <item android:id="@+id/action_rename" android:title="Renombrar" app:showAsAction="never" />
-    <item android:id="@+id/action_calibrate" android:title="Calibrar latencia" app:showAsAction="never" />
-    <item android:id="@+id/action_delete" android:title="Borrar canción" app:showAsAction="never" />
-</menu>

@@ -1,159 +1,218 @@
 package com.juanmamix.tomasvocales.data
 
-import org.json.JSONArray
-import org.json.JSONObject
+import kotlinx.serialization.Serializable
 
-/**
- * Una toma: video de la cámara frontal (sin audio) + voz en PCM mono 16 bit,
- * con la información para ubicarlas en la línea de tiempo de la pista guía.
+/*
+ * Modelo v2: Canción > Voz (parte del coro) > Tomas > una toma final por voz.
  *
- * Los desfasajes se guardan "crudos" (sin compensar) y la compensación se aplica al usar la toma,
- * así un ajuste posterior (ajuste fino por toma, retardo de cámara) no obliga a regrabar.
+ * Regla de tiempos: todo vive en la línea de tiempo de la canción. Lo que es audio se mide en
+ * frames a Song.sampleRate; lo que es partitura (notas, pulsos, letra) en milisegundos.
+ * Todo es inmutable: los cambios pasan por SongRepository.update { it.copy(...) }.
  */
+
+/** Nota de una parte. [lyric]: sílaba que se canta en esta nota; si termina en "-" la palabra sigue. */
+@Serializable
+data class Note(
+    val startMs: Int,
+    val endMs: Int,
+    /** Altura MIDI escrita (60 = Do4), sin transponer. */
+    val pitch: Int,
+    val velocity: Int = 90,
+    val lyric: String? = null,
+    /** true si con esta nota empieza un renglón nuevo de letra. */
+    val newLine: Boolean = false,
+)
+
+@Serializable
+data class Part(val id: String, val name: String, val notes: List<Note>)
+
+@Serializable
+data class Beat(val ms: Int, val downbeat: Boolean)
+
+/** Partitura: una parte por voz, más los pulsos (para la cuenta previa y el metrónomo). */
+@Serializable
+data class Score(val parts: List<Part>, val beats: List<Beat> = emptyList(), val endMs: Int) {
+    fun part(id: String?) = parts.firstOrNull { it.id == id }
+}
+
+/** Renglón de letra que no está atado a notas (LRC o texto pegado). [startMs] null = sin sincronizar. */
+@Serializable
+data class LyricLine(val text: String, val startMs: Int? = null)
+
+@Serializable
+enum class SourceRole { BASE, VOICE }
+
+/** Pista de audio de guía, ya decodificada a PCM 16 bit LE a Song.sampleRate, en la carpeta de la canción. */
+@Serializable
+data class AudioSource(
+    val id: String,
+    val name: String,
+    val file: String,
+    val channels: Int,
+    val frames: Long,
+    val role: SourceRole = SourceRole.BASE,
+    /** Si role == VOICE: a qué voz guía. */
+    val voiceId: String? = null,
+    val offsetFrames: Long = 0,
+    val gain: Float = 1f,
+)
+
+/** Encuadre dentro de la celda: zoom >= 1 y centro normalizado (0..1) del video visto derecho. */
+@Serializable
+data class Framing(val zoom: Float = 1f, val cx: Float = 0.5f, val cy: Float = 0.5f)
+
+@Serializable
 data class Take(
     val id: String,
-    var number: Int,
+    val number: Int,
     val createdAt: Long,
-    /** Frame de la guía que estaba sonando cuando se capturó el primer frame de la voz (sin compensar latencia). */
-    var audioStartFrame: Long,
-    /** Posición de la guía (ms) cuando arrancó el video, estimada (sin compensar latencia). */
-    var videoStartMs: Double,
-    /** Latencia compensada en esta toma (ms): la calibración vigente al grabarla. */
-    var latencyMs: Double,
-    /** Ajuste fino manual (ms, positivo = la toma se adelanta). Para la futura pantalla de mezcla. */
-    var nudgeMs: Double = 0.0,
-    /** Largo de la voz grabada, en frames. */
-    var vocalFrames: Long = 0,
+    /** Frame de la canción que sonaba al capturarse el primer frame de voz, sin compensar latencia. */
+    val audioStartFrame: Long,
+    /** Posición de la canción (ms) al primer cuadro de video, sin compensar latencia. */
+    val videoStartMs: Double,
+    val latencyMs: Double,
+    /** Ajuste fino manual (ms, positivo = la toma se adelanta). */
+    val nudgeMs: Double = 0.0,
+    val vocalFrames: Long = 0,
+    val hasVideo: Boolean = true,
+    /** Recorte no destructivo, en frames de la canción. null = sin recorte. */
+    val inFrame: Long? = null,
+    val outFrame: Long? = null,
+    val framing: Framing = Framing(),
+    /** Pico y RMS de la voz (0..1), calculados una vez al guardar. */
+    val peak: Float = 0f,
+    val rms: Float = 0f,
+    /** Transposición total (semitonos) con la que se cantó. */
+    val transpose: Int = 0,
+    /** Salida de audio usada ("Bluetooth · WH-1000XM4"), para avisar si no estaba calibrada. */
+    val route: String = "",
+    /** Porcentaje de notas afinadas (0..100) o null si no había melodía. */
+    val tuning: Int? = null,
+    /** Avisos técnicos: "ruta_cambio", "sin_marcas_de_tiempo", "sin_video"... */
+    val warnings: List<String> = emptyList(),
+    /** Fecha en la que fue a la papelera; null = activa. */
+    val deletedAt: Long? = null,
 ) {
-    /** Frame de la guía en el que debe sonar el primer frame de la voz. Puede ser negativo. */
+    /** Frame de la canción donde cae el primer frame de la voz (puede ser negativo). */
     fun audioOffsetFrames(sampleRate: Int): Long =
         audioStartFrame - Math.round((latencyMs + nudgeMs) * sampleRate / 1000.0)
 
-    /** Momento de la guía (ms) en el que debe verse el primer cuadro del video. */
+    /** Momento de la canción (ms) en que se ve el primer cuadro del video. */
     fun videoOffsetMs(cameraDelayMs: Double): Double = videoStartMs - latencyMs - nudgeMs - cameraDelayMs
 
-    fun toJson(): JSONObject = JSONObject()
-        .put("id", id)
-        .put("number", number)
-        .put("createdAt", createdAt)
-        .put("audioStartFrame", audioStartFrame)
-        .put("videoStartMs", videoStartMs)
-        .put("latencyMs", latencyMs)
-        .put("nudgeMs", nudgeMs)
-        .put("vocalFrames", vocalFrames)
-
-    companion object {
-        fun fromJson(o: JSONObject) = Take(
-            id = o.getString("id"),
-            number = o.getInt("number"),
-            createdAt = o.optLong("createdAt"),
-            audioStartFrame = o.optLong("audioStartFrame"),
-            videoStartMs = o.optDouble("videoStartMs", 0.0),
-            latencyMs = o.optDouble("latencyMs", 0.0),
-            nudgeMs = o.optDouble("nudgeMs", 0.0),
-            vocalFrames = o.optLong("vocalFrames"),
-        )
-    }
+    fun effectiveIn(sampleRate: Int): Long = maxOf(0L, inFrame ?: 0L, audioOffsetFrames(sampleRate))
+    fun effectiveOut(sampleRate: Int, songFrames: Long): Long =
+        minOf(songFrames, outFrame ?: Long.MAX_VALUE, audioOffsetFrames(sampleRate) + vocalFrames)
 }
 
-/**
- * Ajustes de mezcla. Hoy se usan los volúmenes (con valores por defecto);
- * la futura pantalla de mezcla va a editar esto mismo (volumen/mute por toma, reverb).
- */
-data class MixSettings(
-    var guideGain: Float = 0.7f,
-    /** Nivelar automáticamente cada voz antes de aplicar su volumen. */
-    var autoLevel: Boolean = true,
-    val takeGain: MutableMap<String, Float> = mutableMapOf(),
-    val takeMuted: MutableSet<String> = mutableSetOf(),
-    /** Reverb sobre el bus de voces: 0 = apagada. Reservado para la próxima versión. */
-    var reverbMix: Float = 0f,
-    var reverbRoomSize: Float = 0.5f,
+@Serializable
+enum class GuidePreset { MY_LINE, MY_LINE_AND_BASE, RECORDED_CHOIR, EVERYTHING }
+
+@Serializable
+data class Voice(
+    val id: String,
+    val name: String,
+    /** 1 o 2 signos para la capitular: "S", "M", "Bj". */
+    val initial: String,
+    val colorIndex: Int,
+    val partId: String? = null,
+    /** Corrimiento de octava propio de la voz, sumado a Song.transpose. */
+    val octaveShift: Int = 0,
+    val takes: List<Take> = emptyList(),
+    val finalTakeId: String? = null,
+    val gain: Float = 1f,
+    /** -1 izquierda .. 1 derecha */
+    val pan: Float = 0f,
+    val muted: Boolean = false,
+    val guidePreset: GuidePreset = GuidePreset.MY_LINE_AND_BASE,
 ) {
-    fun gainOf(takeId: String) = takeGain[takeId] ?: 1f
-    fun isMuted(takeId: String) = takeId in takeMuted
-
-    fun toJson(): JSONObject {
-        val gains = JSONObject()
-        takeGain.forEach { (k, v) -> gains.put(k, v.toDouble()) }
-        return JSONObject()
-            .put("guideGain", guideGain.toDouble())
-            .put("autoLevel", autoLevel)
-            .put("takeGain", gains)
-            .put("takeMuted", JSONArray(takeMuted.toList()))
-            .put("reverbMix", reverbMix.toDouble())
-            .put("reverbRoomSize", reverbRoomSize.toDouble())
-    }
-
-    companion object {
-        fun fromJson(o: JSONObject?): MixSettings {
-            if (o == null) return MixSettings()
-            val m = MixSettings(
-                guideGain = o.optDouble("guideGain", 0.7).toFloat(),
-                autoLevel = o.optBoolean("autoLevel", true),
-                reverbMix = o.optDouble("reverbMix", 0.0).toFloat(),
-                reverbRoomSize = o.optDouble("reverbRoomSize", 0.5).toFloat(),
-            )
-            o.optJSONObject("takeGain")?.let { g ->
-                g.keys().forEach { k -> m.takeGain[k] = g.getDouble(k).toFloat() }
-            }
-            o.optJSONArray("takeMuted")?.let { a ->
-                for (i in 0 until a.length()) m.takeMuted.add(a.getString(i))
-            }
-            return m
-        }
-    }
+    val activeTakes get() = takes.filter { it.deletedAt == null }.sortedBy { it.number }
+    val finalTake get() = activeTakes.firstOrNull { it.id == finalTakeId }
+    fun take(id: String?) = takes.firstOrNull { it.id == id }
 }
 
-/**
- * Una canción: la pista guía (decodificada a PCM estéreo 16 bit) y sus tomas.
- */
+@Serializable
+data class MixSettings(
+    /** Volumen de la guía (bases y sintetizador) en el video final. 0 = a capella. */
+    val guideGain: Float = 0f,
+    val autoLevel: Boolean = true,
+    /** 0 = seca .. 1 = catedral */
+    val reverb: Float = 0.25f,
+    val reverbSize: Float = 0.6f,
+)
+
+@Serializable
+enum class Aspect(val w: Int, val h: Int) { VERTICAL(9, 16), SQUARE(1, 1), WIDE(16, 9), PORTRAIT_4_5(4, 5) }
+
+@Serializable
+enum class Template { GRID, LEAD, STRIPS, ENTRANCES }
+
+/** Qué se ve en la celda fuera del recorte de la toma. */
+@Serializable
+enum class SilentMode { PLATE, DIM, ALWAYS }
+
+@Serializable
+data class VideoLayout(
+    val aspect: Aspect = Aspect.VERTICAL,
+    val template: Template = Template.GRID,
+    /** Orden de las voces en el video; las que falten van al final. */
+    val order: List<String> = emptyList(),
+    val leadVoiceId: String? = null,
+    val silentMode: SilentMode = SilentMode.PLATE,
+    val showInitials: Boolean = true,
+    val showTitle: Boolean = false,
+    val showLyrics: Boolean = false,
+    /** Separación entre celdas, en milésimas del lado corto. */
+    val gap: Int = 0,
+    val rangeInFrame: Long? = null,
+    val rangeOutFrame: Long? = null,
+    /** Lado corto del video: 720 o 1080. */
+    val quality: Int = 1080,
+)
+
+/** Video oficial de YouTube como referencia: solo se reproduce con el reproductor oficial. */
+@Serializable
+data class YouTubeRef(val videoId: String, val title: String = "")
+
+@Serializable
 data class Song(
     val id: String,
-    var name: String,
-    /** Nombre del archivo original de la guía, para mostrar. */
-    var guideName: String,
-    var sampleRate: Int,
-    var guideFrames: Long,
+    val version: Int = 2,
+    val title: String,
+    val subtitle: String = "",
+    val sampleRate: Int = 48000,
+    val lengthFrames: Long,
     val createdAt: Long,
-    val takes: MutableList<Take> = mutableListOf(),
-    var mix: MixSettings = MixSettings(),
-    /** Archivo MIDI de guía (melodía) dentro de la carpeta de la canción. Reservado para el piano roll. */
-    var midiFile: String? = null,
+    val sources: List<AudioSource> = emptyList(),
+    val score: Score? = null,
+    val voices: List<Voice> = emptyList(),
+    /** Semitonos que se corre toda la canción respecto de lo escrito. */
+    val transpose: Int = 0,
+    val lyrics: List<LyricLine> = emptyList(),
+    val mix: MixSettings = MixSettings(),
+    val layout: VideoLayout = VideoLayout(),
+    val youtube: YouTubeRef? = null,
+    /** id del repertorio incluido, si salió de ahí. */
+    val catalogId: String? = null,
+    /** BPM manual si no hay partitura (para la cuenta previa). */
+    val bpm: Int? = null,
 ) {
-    val durationMs: Long get() = if (sampleRate > 0) guideFrames * 1000 / sampleRate else 0
+    val durationMs: Long get() = lengthFrames * 1000 / sampleRate
+    fun voice(id: String?) = voices.firstOrNull { it.id == id }
+    fun partOf(v: Voice) = score?.part(v.partId)
+    fun transposeOf(v: Voice) = transpose + 12 * v.octaveShift
+    fun msToFrame(ms: Long): Long = ms * sampleRate / 1000
+    fun frameToMs(f: Long): Long = f * 1000 / sampleRate
+    val readyCount get() = voices.count { it.finalTake != null }
 
-    fun nextTakeNumber() = (takes.maxOfOrNull { it.number } ?: 0) + 1
-
-    fun toJson(): JSONObject = JSONObject()
-        .put("version", 1)
-        .put("id", id)
-        .put("name", name)
-        .put("guideName", guideName)
-        .put("sampleRate", sampleRate)
-        .put("guideFrames", guideFrames)
-        .put("createdAt", createdAt)
-        .put("takes", JSONArray().also { a -> takes.forEach { a.put(it.toJson()) } })
-        .put("mix", mix.toJson())
-        .put("midiFile", midiFile ?: JSONObject.NULL)
-
-    companion object {
-        fun fromJson(o: JSONObject): Song {
-            val s = Song(
-                id = o.getString("id"),
-                name = o.optString("name", "Canción"),
-                guideName = o.optString("guideName", ""),
-                sampleRate = o.optInt("sampleRate", 48000),
-                guideFrames = o.optLong("guideFrames"),
-                createdAt = o.optLong("createdAt"),
-                mix = MixSettings.fromJson(o.optJSONObject("mix")),
-                midiFile = if (o.isNull("midiFile")) null else o.optString("midiFile"),
-            )
-            o.optJSONArray("takes")?.let { a ->
-                for (i in 0 until a.length()) s.takes.add(Take.fromJson(a.getJSONObject(i)))
-            }
-            s.takes.sortBy { it.number }
-            return s
-        }
+    /** Voces en el orden del video. */
+    fun videoOrder(): List<Voice> {
+        val byId = voices.associateBy { it.id }
+        val first = layout.order.mapNotNull { byId[it] }
+        return first + voices.filter { v -> first.none { it.id == v.id } }
     }
 }
+
+/** Rango vocal medido (alturas MIDI). comfort* = zona cómoda. */
+@Serializable
+data class VocalRange(val low: Int, val high: Int, val comfortLow: Int, val comfortHigh: Int, val measuredAt: Long = 0)
