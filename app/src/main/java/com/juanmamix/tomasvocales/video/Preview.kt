@@ -194,12 +194,13 @@ internal abstract class PreviewEngine(
     /** Abre a lo sumo un decodificador por cuadro, para no trabar. */
     private fun openOne() {
         val now = SystemClock.uptimeMillis()
-        val originals = slots.values.count { it.dec != null && it.file?.name?.endsWith(".proxy.mp4") == false }
+        val originals = slots.values.count { it.dec != null && it.file?.name?.endsWith(PROXY) == false }
         for (slot in slots.values) {
             if (slot.failures > 4 || now < slot.retryAt) continue
+            if (slot.dec != null && slot.file?.name?.endsWith(PROXY) == true) continue
             val proxy = Proxies.existing(repo, song.id, slot.takeId)
             if (proxy == null) askProxy(slot)
-            if (slot.dec != null && (proxy == null || slot.file == proxy)) continue
+            if (slot.dec != null && proxy == null) { slot.retryAt = now + 400; continue }
             val f = proxy ?: repo.takeVideo(song.id, slot.takeId).takeIf { originals < MAX_ORIGINALS && it.length() > 0 }
             if (f == null) { slot.retryAt = now + 400; continue }
             // Al pasar del original a la copia, el decodificador viejo se cierra recién cuando el nuevo está abierto.
@@ -245,6 +246,7 @@ internal abstract class PreviewEngine(
 
     private companion object {
         const val TAG = "VistaPrevia"
+        const val PROXY = ".proxy.mp4"
         /** Mientras no está la copia liviana se usa el original, pero no más que estos a la vez. */
         const val MAX_ORIGINALS = 3
         val proxyWorker = Executors.newSingleThreadExecutor { r -> Thread(r, "copias-livianas").apply { priority = Thread.MIN_PRIORITY; isDaemon = true } }

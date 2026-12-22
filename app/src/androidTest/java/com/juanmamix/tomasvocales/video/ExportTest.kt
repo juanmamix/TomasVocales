@@ -162,7 +162,7 @@ class ExportTest {
      */
     @Test fun fragmentoExacto() {
         val from = 24777L; val to = from + 60_123L // 0,516 s … 1,769 s
-        val (repo, s0) = Synthetic.song(ctx, 4, 2.0, VideoLayout(quality = 720, template = Template.ENTRANCES, showTitle = true,
+        val (repo, s0) = Synthetic.song(ctx, 4, 2.0, VideoLayout(quality = 480, template = Template.ENTRANCES, showTitle = true,
             showInitials = false, rangeInFrame = from, rangeOutFrame = to), w = 640, h = 368) { i, t ->
             when (i) { 2 -> t.copy(inFrame = 72000); 3 -> t.copy(outFrame = 20000); else -> t } // v2 entra a 1,5 s; v3 no canta en el tramo
         }
@@ -196,7 +196,7 @@ class ExportTest {
 
     /** Un archivo que abre bien pero cuyo contenido está dañado a mitad: sigue el resto. */
     @Test fun contenidoDañadoAMitad() {
-        val (repo, s) = Synthetic.song(ctx, 2, 2.0, VideoLayout(quality = 720), w = 640, h = 368)
+        val (repo, s) = Synthetic.song(ctx, 2, 2.0, VideoLayout(quality = 480), w = 640, h = 368)
         val good = repo.takeVideo(s.id, "t1")
         val bad = repo.takeVideo(s.id, "ruido")
         val bytes = good.readBytes()
@@ -211,27 +211,27 @@ class ExportTest {
 
     /** En el emulador, el decodificador por omisión abre bien y nunca entrega nada: tiene que seguir con el de Android. */
     @Test fun decodificadorTrabado() {
-        val (repo, s) = Synthetic.song(ctx, 1, 2.0, VideoLayout(quality = 720, rangeOutFrame = 9600), w = 640, h = 368)
+        val (repo, s) = Synthetic.song(ctx, 1, 2.0, VideoLayout(quality = 480, rangeOutFrame = 9600), w = 640, h = 368)
         VideoTrackDecoder.distrustHardware = false
         try { frame(export(repo, s, "t-trabado"), 3).assertVoice(Cell("v0", 0f, 0f, 1f, 1f), 0) } finally { VideoTrackDecoder.distrustHardware = true }
     }
 
     @Test fun otrasPlantillas() {
-        val (repo, s) = Synthetic.song(ctx, 5, 2.0, VideoLayout(quality = 720), w = 640, h = 368)
-        val lead = s.copy(layout = VideoLayout(quality = 720, aspect = Aspect.WIDE, template = Template.LEAD, leadVoiceId = "v2", gap = 12))
+        val (repo, s) = Synthetic.song(ctx, 5, 2.0, VideoLayout(quality = 480), w = 640, h = 368)
+        val lead = s.copy(layout = VideoLayout(quality = 480, aspect = Aspect.WIDE, template = Template.LEAD, leadVoiceId = "v2", gap = 12))
         val u = export(repo, lead, "t-solista")
-        facts(u).let { assertEquals(1280 to 720, it.w to it.h) }
+        facts(u).let { assertEquals(854 to 480, it.w to it.h) }
         frame(u, 20).assertVoice(GridLayouts.cells(lead.layout, s.voices.map { it.id })[0], 2)
-        val entra = s.copy(layout = VideoLayout(quality = 720, aspect = Aspect.PORTRAIT_4_5, template = Template.ENTRANCES),
+        val entra = s.copy(layout = VideoLayout(quality = 480, aspect = Aspect.PORTRAIT_4_5, template = Template.ENTRANCES),
             voices = s.voices.take(3).mapIndexed { i, v -> v.copy(takes = v.takes.map { it.copy(inFrame = if (i == 0) null else if (i == 1) 36000 else 66000) }) })
         val e = export(repo, entra, "t-entradas")
-        facts(e).let { assertEquals(720 to 900, it.w to it.h); assertCfr(it, 60) }
+        facts(e).let { assertEquals(480 to 600, it.w to it.h); assertCfr(it, 60) }
         frame(e, 2).assertVoice(Cell("v0", 0f, 0f, 1f, 1f), 0)
         frame(e, 56).let { b -> GridLayouts.cells(entra.layout, listOf("v0", "v1", "v2")).forEachIndexed { i, c -> b.assertVoice(c, i) } }
     }
 
     @Test fun cancelarNoDejaNada() {
-        val (repo, s) = Synthetic.song(ctx, 4, 2.0, VideoLayout(quality = 720))
+        val (repo, s) = Synthetic.song(ctx, 4, 2.0, VideoLayout(quality = 480))
         val before = rows()
         var fraction = 0f
         val job = JobHandle({ f, _ -> fraction = f }, { fraction < 0.4f })
@@ -241,7 +241,7 @@ class ExportTest {
     }
 
     @Test fun erroresClaros() {
-        val (repo, s) = Synthetic.song(ctx, 2, 2.0, VideoLayout(quality = 720), w = 640, h = 368)
+        val (repo, s) = Synthetic.song(ctx, 2, 2.0, VideoLayout(quality = 480), w = 640, h = 368)
         val before = rows()
         assertThrows(IllegalStateException::class.java) { export(repo, s.copy(voices = s.voices.map { it.copy(finalTakeId = null) }), "x") }
         assertThrows(IllegalStateException::class.java) { export(repo, s.copy(layout = s.layout.copy(rangeInFrame = 9, rangeOutFrame = 9)), "x") }
@@ -258,7 +258,7 @@ class ExportTest {
     }
 
     @Test fun copiaLivianaYMiniatura() {
-        val (repo, s) = Synthetic.song(ctx, 4, 2.0, VideoLayout(quality = 720, silentMode = SilentMode.ALWAYS, showInitials = false))
+        val (repo, s) = Synthetic.song(ctx, 4, 2.0, VideoLayout(quality = 480, silentMode = SilentMode.ALWAYS, showInitials = false))
         for (i in 0..1) {
             repo.cacheDir(s.id).listFiles()!!.forEach { it.delete() }
             val mini = VideoFiles.thumbnail(repo, s.id, "t$i", 320)!!

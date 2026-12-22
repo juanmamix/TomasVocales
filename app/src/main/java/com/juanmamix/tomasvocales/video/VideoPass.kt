@@ -21,10 +21,11 @@ internal data class EncoderSpec(
     val codec: String, val width: Int, val height: Int, val bitrate: Int, val gop: Float = 1f,
     /** Hay encoders que solo aceptan 1920×1088 acostado: se codifica girado y el MP4 lleva la rotación anotada. */
     val turned: Boolean = false,
+    val maxBitrate: Int = Int.MAX_VALUE,
 ) {
     fun format(): MediaFormat = MediaFormat.createVideoFormat(MediaFormat.MIMETYPE_VIDEO_AVC, if (turned) height else width, if (turned) width else height).apply {
         setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatSurface)
-        setInteger(MediaFormat.KEY_BIT_RATE, bitrate)
+        setInteger(MediaFormat.KEY_BIT_RATE, minOf(bitrate, maxBitrate))
         setInteger(MediaFormat.KEY_FRAME_RATE, FPS)
         setFloat(MediaFormat.KEY_I_FRAME_INTERVAL, gop)
         setInteger(MediaFormat.KEY_COLOR_STANDARD, MediaFormat.COLOR_STANDARD_BT709)
@@ -44,7 +45,8 @@ internal data class EncoderSpec(
                 val fit = all.filter { it.getCapabilitiesForType(MediaFormat.MIMETYPE_VIDEO_AVC).videoCapabilities?.isSizeSupported(cw, ch) == true }.map { it.name }
                 val names = (listOfNotNull(list.findEncoderForFormat(plain)) + fit).distinct()
                 for (name in names) {
-                    val spec = EncoderSpec(name, w, h, bitrate(w, h), gop, turned)
+                    val top = all.firstOrNull { it.name == name }?.getCapabilitiesForType(MediaFormat.MIMETYPE_VIDEO_AVC)?.videoCapabilities?.bitrateRange?.upper
+                    val spec = EncoderSpec(name, w, h, bitrate(w, h), gop, turned, top ?: Int.MAX_VALUE)
                     try {
                         val c = MediaCodec.createByCodecName(name)
                         try { c.configure(spec.format(), null, null, MediaCodec.CONFIGURE_FLAG_ENCODE) } finally { c.release() }
@@ -195,7 +197,9 @@ private class Drain(private val encoder: MediaCodec, private val writer: Mp4Writ
 }
 
 /** Fuente que se arregla sola: si un decodificador falla por el archivo, prueba uno por software; si tampoco, queda muerta. */
-internal class SafeSource(private val file: File, private val scope: PassScope, private var software: Boolean, override val onCanvas: Boolean = false) : VideoFrame, AutoCloseable {
+internal class SafeSource(private val file: File, private val scope: PassScope, private var software: Boolean, override val onCanvas: Boolean = false,
+    /** false: último intento, ya no hay con menos decodificadores; arreglarse como se pueda. */
+    private val canRetry: Boolean = true) : VideoFrame, AutoCloseable {
     override val texture = scope.compositor.newVideoTexture()
     private var dec: VideoTrackDecoder? = null
     var dead = false; private set
@@ -203,7 +207,7 @@ internal class SafeSource(private val file: File, private val scope: PassScope, 
     init {
         // Falta de recursos → que lo sepa quien arma el plan. Archivo ilegible → placa.
         try { dec = VideoTrackDecoder(file, texture, scope.handler, software) }
-        catch (e: DecoderTrouble) { if (e.resources && !software) throw e; fallBack(e) }
+        catch (e: DecoderTrouble) { if (e.resources && !software && canRetry) throw e; fallBack(e) }
         catch (e: Exception) { die(e) }
     }
 
@@ -214,7 +218,7 @@ internal class SafeSource(private val file: File, private val scope: PassScope, 
         if (dead) return
         try { dec!!.advanceTo(timeUs) }
         catch (e: DecoderTrouble) {
-            if (e.resources && !software) throw e
+            if (e.resources && !software && canRetry) throw e
             fallBack(e)
             if (!dead) try { dec!!.advanceTo(timeUs); if (e.cause == null) VideoTrackDecoder.distrustHardware = true } catch (e2: DecoderTrouble) { die(e2) }
         }

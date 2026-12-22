@@ -162,7 +162,7 @@ internal class GridExport(
 
     /** Abre las fuentes; lo devuelto adelanta las que se ven en la escena y da el cuadro de cada voz. */
     private fun open(scope: PassScope, list: List<Src>, budget: Float): (Scene, Int) -> (String) -> VideoFrame? {
-        val opened = list.mapIndexed { i, s -> s to scope.own(SafeSource(s.file, scope, software = budget <= 1f && i > 0, onCanvas = s.onCanvas)) }
+        val opened = list.mapIndexed { i, s -> s to scope.own(SafeSource(s.file, scope, software = budget <= 1f && i > 0, onCanvas = s.onCanvas, canRetry = budget > ladder.last())) }
         return { scene, i ->
             val visible = scene.cells.filter { it.plate < 1f && i < (brokenAt[it.voiceId] ?: Int.MAX_VALUE) }.map { it.voiceId }
             val frame = HashMap<String, VideoFrame>()
