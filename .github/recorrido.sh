@@ -10,6 +10,7 @@ adb shell settings put global hide_error_dialogs 1
 # El argumento elige el paquete de pruebas.
 adb shell am instrument -w -r ${1:+-e package $P.$1} $P.test/androidx.test.runner.AndroidJUnitRunner | tee recorrido/resultado.txt
 adb logcat -d > recorrido/logcat.txt
+grep "imagen a los" recorrido/logcat.txt | tee recorrido/tiempos.txt
 adb pull /sdcard/Android/data/$P/files/recorrido recorrido/capturas || true
 adb pull /sdcard/Movies/TomasVocales recorrido/video || true
 grep -E "FATAL EXCEPTION" -A 25 recorrido/logcat.txt | head -80

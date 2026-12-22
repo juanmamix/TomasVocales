@@ -52,6 +52,22 @@ class RecorridoTest {
     private fun ve(t: String, ms: Long = 20_000): UiObject2 = busca(t, ms) ?: run { foto("FALTA-${t.filter { it.isLetterOrDigit() }.take(20)}"); error("No aparece «$t». En pantalla: " + d.findObjects(By.pkg(ctx.packageName)).mapNotNull { runCatching { it.text ?: it.contentDescription }.getOrNull() }.joinToString(" | ").take(600)) }
     private fun toca(t: String, ms: Long = 20_000) { val b = ve(t, ms).visibleBounds; d.click(b.centerX(), b.centerY()); Thread.sleep(400) }
 
+    /** Espera a que en ese pedazo de pantalla (fracciones) se vea la cámara del emulador: una casa verde. */
+    private fun camara(que: String, x0: Float, y0: Float, x1: Float, y1: Float, ms: Long = 25_000) {
+        val t0 = System.currentTimeMillis()
+        while (System.currentTimeMillis() - t0 < ms) {
+            val b = ins.uiAutomation.takeScreenshot().copy(android.graphics.Bitmap.Config.ARGB_8888, false)
+            var verdes = 0
+            for (i in 0 until 20) for (j in 0 until 20) {
+                val c = b.getPixel((b.width * (x0 + (x1 - x0) * (i + .5f) / 20)).toInt(), (b.height * (y0 + (y1 - y0) * (j + .5f) / 20)).toInt())
+                val g = c shr 8 and 255; if (g > 90 && g > (c and 255) + 40 && g > (c shr 16 and 255) + 20) verdes++
+            }
+            if (verdes > 60) { android.util.Log.i("Recorrido", "$que: imagen a los ${System.currentTimeMillis() - t0} ms"); return }
+            Thread.sleep(200)
+        }
+        foto("SIN-IMAGEN-$que"); error("$que: nunca se vio el video")
+    }
+
     /** Baja por la lista hasta que aparezca. */
     private fun baja(t: String) { repeat(8) { if (busca(t, 600) != null) return; d.swipe(d.displayWidth / 2, d.displayHeight * 8 / 10, d.displayWidth / 2, d.displayHeight * 7 / 10, 25); Thread.sleep(400) }; ve(t, 500) }
 
@@ -92,12 +108,12 @@ class RecorridoTest {
         foto("cancion-completa")
 
         d.findObject(By.desc(re("${s.voices[0].name}, ")))!!.click()
-        ve("Entro acá"); Thread.sleep(3000); foto("tomas")
-        toca("Toma 1"); toca("Escuchar"); Thread.sleep(2500); foto("tomas-suena"); toca("Pausar"); d.pressBack()
+        ve("Entro acá"); camara("tomas", .1f, .1f, .9f, .4f); foto("tomas")
+        toca("Toma 1"); toca("Escuchar"); Thread.sleep(1500); camara("tomas-suena", .1f, .1f, .9f, .4f, 6_000); foto("tomas-suena"); toca("Pausar"); d.pressBack()
 
         toca("Mezcla"); ve("La sala"); toca("Escuchar la mezcla"); Thread.sleep(2500); foto("mezcla"); d.pressBack()
 
-        toca("Video"); ve("Exportar video"); Thread.sleep(4000); foto("video")
+        toca("Video"); ve("Exportar video"); for ((i, x) in listOf(.24f, .51f).withIndex()) for ((j, y) in listOf(.05f, .25f).withIndex()) camara("video-$i$j", x, y, x + .24f, y + .15f); foto("video")
         toca("Franjas"); Thread.sleep(1500); foto("video-franjas"); toca("Grilla")
         baja("720"); Thread.sleep(600); toca("720"); foto("video-opciones"); toca("Exportar video"); Thread.sleep(1500); foto("exportando")
         ve("Tu coro está listo", 240_000); foto("listo")
@@ -106,7 +122,9 @@ class RecorridoTest {
             r.setDataSource(ctx, android.net.Uri.parse(uri))
             assertEquals("720", r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH)); assertEquals("1280", r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT))
             assertEquals("yes", r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_HAS_AUDIO))
-            val ms = r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)!!.toLong(); assertTrue("dura $ms", ms in 4800..5300)
+            val ms = r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)!!.toLong(); // El tramo más la cola de la reverb.
+            val cola = com.juanmamix.tomasvocales.audio.OfflineMix.tailFrames(App.repo.get(s.id)!!) * 1000 / s.sampleRate
+            assertTrue("dura $ms, cola $cola", ms in 5000 + cola - 150..5000 + cola + 150)
             File(dir, "cuadro.png").outputStream().use { o -> r.getFrameAtTime(2_500_000)!!.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, o) }
         }
         d.pressBack(); d.pressBack(); ve("Nueva canción"); foto("biblioteca-final")
