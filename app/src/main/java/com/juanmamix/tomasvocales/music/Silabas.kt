@@ -114,6 +114,8 @@ internal object Silabas {
         val n = b - a
         if (n <= 1) return a
         val two = w.substring(b - 2, b)
+        // "des-hie-lo", "des-ha-cer": ahí la ese es del prefijo; en "su-shi" van juntas.
+        if (two == "sh" && (w.startsWith("desh") || w.startsWith("dish")) && a == 2) return b - 1
         if (two in INSEPARABLE) {
             return b - 2
         }

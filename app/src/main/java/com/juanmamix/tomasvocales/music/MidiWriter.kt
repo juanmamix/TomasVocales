@@ -45,7 +45,9 @@ internal fun writeMidi(score: Score, transposeByPart: Map<String, Int>): ByteArr
         val downs = beats.indices.filter { beats[it].downbeat }
         fun sig(i: Int, n: Int) { if (n != last && n in 1..127) { head += Ev(tick(beats[i].ms), 0, meta(0x58, byteArrayOf(n.toByte(), 2, 24, 8))); last = n } }
         if (downs.isEmpty()) sig(0, 4) else {
-            if (downs[0] > 0) sig(0, downs[0])
+            // La anacrusa va como un compás corto desde el tick 0.
+            val lead = downs[0] + Math.round(tick(beats[0].ms).toDouble() / PPQ).toInt()
+            if (lead in 1..127) { head += Ev(0, 0, meta(0x58, byteArrayOf(lead.toByte(), 2, 24, 8))); last = lead }
             for ((k, d) in downs.withIndex()) {
                 val next = downs.getOrNull(k + 1)
                 if (next != null) sig(d, next - d) else if (last == 0 || downs.size == 1) sig(d, beats.size - d)
