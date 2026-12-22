@@ -34,13 +34,13 @@ class MenusTest : Toques("recorrido") {
         abrir(); ve("Nueva canción", 60_000); mira("biblioteca", "Nueva canción")
         toca("Ajustes de sonido"); toca("Calibrar auriculares"); mira("calibrar", "Empezar"); d.pressBack(); Thread.sleep(500); d.pressBack()
         toca("Nueva canción"); mira("nueva", "Empezar en blanco"); d.pressBack()
-        toca("Repertorio para"); toca("Noche de paz"); toca("Cantar esta"); ve("Agregar voz"); Thread.sleep(1500)
+        toca("Repertorio para"); toca("Noche de paz"); toca("Cantar esta"); ve("Escuchar todo"); Thread.sleep(1500)
         val s = (App.repo.items.value.first() as LibraryItem.Ok).song
         mira("cancion", "Mezcla", "Grabar ${s.voices[0].name}")
         toca("Tono"); mira("tono", s.voices.last().name); d.pressBack(); Thread.sleep(400)
         toca("Más opciones"); mira("opciones", "Guardar como MIDI"); toca("Pegar la letra"); Thread.sleep(800); mira("letra", "Poner la letra"); d.pressBack(); Thread.sleep(500)
         if (busca("Poner la letra", 600) != null) { d.pressBack(); Thread.sleep(400) }
-        toca("Agregar voz"); mira("agregar", "Agregar"); d.pressBack(); Thread.sleep(400)
+        baja("Agregar voz"); toca("Agregar voz"); mira("agregar", "Agregar"); d.pressBack(); Thread.sleep(400)
         toca("Toda la canción"); mira("partes", "Cantar esta parte"); d.pressBack()
         toca("Mezcla"); mira("mezcla", "Escuchar la mezcla"); d.pressBack()
         toca("Grabar ${s.voices[0].name}"); Thread.sleep(2500); mira("grabar", "Escuchás")
