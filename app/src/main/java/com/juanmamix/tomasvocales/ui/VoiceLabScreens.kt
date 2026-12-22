@@ -102,12 +102,12 @@ private fun Escalera(st: RangeTest.State, r: VocalRange?, color: Color, modifier
     }
 }
 
-/** Calibración: un bloque que late y doce teselas que se llenan con cada aplauso. */
+/** Calibración: un bloque que late y una fila de teselas que se llenan con cada aplauso. */
 @Composable
 fun CalibrateScreen(st: LatencyTest.State, route: String?, headphones: Boolean, current: Double?, cameraDelay: Double, back: () -> Unit, start: () -> Unit, stop: () -> Unit, camera: (Double) -> Unit) {
     val done = st.latencyMs
     Column(Modifier.fillMaxSize()) {
-        Encabezado("Aplaudí con cada golpe", back, if (headphones) route else "Conectá los auriculares que usás para grabar")
+        Encabezado("Tic, tic, palma", back, if (headphones) route else "Conectá los auriculares que usás para grabar")
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = Margen), verticalArrangement = Arrangement.spacedBy(20.dp)) {
             val pulse = remember { Animatable(0f) }
             LaunchedEffect(st.beat, st.countIn) { if (st.running) { pulse.snapTo(1f); pulse.animateTo(0f, tween(500)) } }
@@ -128,7 +128,7 @@ fun CalibrateScreen(st: LatencyTest.State, route: String?, headphones: Boolean, 
             when {
                 st.error != null -> T(st.error, Tipo.cuerpo, color = Ink.rubrica)
                 done != null -> T("Guardado para ${route ?: "estos auriculares"}. Tus aplausos variaron ±${Math.round(st.spreadMs ?: 0.0)} ms.", Tipo.cuerpo)
-                else -> T("Cuatro golpes de cuenta y doce para aplaudir. No son parejos a propósito: así mido hasta la demora larga de los Bluetooth. Si cambiás de auriculares, calibrá de nuevo.", Tipo.cuerpo, color = Ink.tenue)
+                else -> T("Cada golpe viene avisado por dos tics suaves: escuchás tic, tic, y aplaudís justo con el fuerte. Son ${st.total} veces, con pausas desparejas a propósito. Si cambiás de auriculares, calibrá de nuevo.", Tipo.cuerpo, color = Ink.tenue)
             }
             if (!st.running) Column {
                 T("Imagen y sonido", Tipo.fila, Modifier.padding(top = 8.dp, bottom = 8.dp))

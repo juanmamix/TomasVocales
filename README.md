@@ -25,8 +25,8 @@ Todo ocurre en el teléfono: no hay cuentas, servidores ni subidas. Android 10 o
 
 ## Antes de la primera toma
 
-**Calibrá los auriculares** (ícono de auriculares → *Calibrar auriculares*). Suenan golpes y
-aplaudís con cada uno; la app mide la demora real y la guarda para ese par de auriculares.
+**Calibrá los auriculares** (ícono de auriculares → *Calibrar auriculares*). Suena «tic, tic,
+golpe» y aplaudís con el golpe; la app mide la demora real y la guarda para ese par de auriculares.
 Con Bluetooth es imprescindible. Si en los videos la boca se ve atrasada, se corrige en la misma
 pantalla y vale para todas las tomas, sin regrabar.
 
