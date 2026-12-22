@@ -47,7 +47,7 @@ internal class LiveTransport(
         fun setLoop(l: MixEngine.Loop?) { pendingLoop = l; engine?.loop = l }
         fun position(): Long {
             val e = engine ?: return from
-            val f = out.clock.live(System.nanoTime()) - latency
+            val f = out.livePosition() - latency
             return if (f <= 0) from else e.songFrameAt(f).toLong().coerceIn(0, lengthFrames)
         }
     }

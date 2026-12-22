@@ -127,7 +127,7 @@ class RecordingController(private val context: Context, private val repo: SongRe
         fun rawPosition(): Double {
             val o = out ?: return zero.toDouble()
             val e = engine ?: return zero.toDouble()
-            return e.songFrameAt(o.clock.live(System.nanoTime()), clamp = false)
+            return e.songFrameAt(o.livePosition(), clamp = false)
         }
         fun heardPosition(): Long = max(zero, (rawPosition() - shownLatency).toLong())
         val guard = PlaybackGuard(app, exclusive = true) { reason ->
@@ -262,7 +262,7 @@ class RecordingController(private val context: Context, private val repo: SongRe
         r.engine = engine
         r.out = AudioOut(
             r.sr, render = engine::render, onClose = engine::close,
-            onEnd = { ok, _ -> main.execute { if (ok) finish(r, tail = false) else interrupted(r, TakeWarnings.AUDIO_FAILED) } },
+            onEnd = { ok, e -> if (e != null) Log.e(TAG, "salida", e); main.execute { if (ok) finish(r, tail = false) else interrupted(r, TakeWarnings.AUDIO_FAILED) } },
         ).start()
         _state.update { it.copy(phase = if (r.count.beatsMs.isEmpty()) RecPhase.RECORDING else RecPhase.COUNT_IN, countdown = r.count.beatsMs.size, positionFrames = r.zero) }
     }
@@ -301,7 +301,17 @@ class RecordingController(private val context: Context, private val repo: SongRe
     private suspend fun follow(r: Run) {
         // La cola: lo último que se oyó todavía tiene que cantarse, viajar por el Bluetooth y apagarse.
         val stopAt = r.until + (r.latencyMs + if (r.endFrame != null) 1000 else 600) * r.sr / 1000
+        val seen = longArrayOf(Long.MIN_VALUE, Long.MIN_VALUE)
+        val since = longArrayOf(0, 0)
         while (run === r && !r.closing.get()) {
+            // Si el sistema de audio se cuelga nadie avisa: si el micrófono o la guía no avanzan por 4 s
+            // se corta y se guarda lo que haya.
+            val now = System.nanoTime()
+            val progress = longArrayOf(r.rec?.framesRead ?: 0, r.rawPosition().toLong())
+            for (i in 0..1) if (progress[i] != seen[i]) { seen[i] = progress[i]; since[i] = now }
+            else if (now - since[i] > 4_000_000_000L) { interrupted(r, if (i == 0) TakeWarnings.MIC_FAILED else TakeWarnings.AUDIO_FAILED); return }
+            // Un segundo sin micrófono ya es un hueco en la toma, aunque la canción termine antes de cortar.
+            if (r.rec != null && now - since[0] > 1_000_000_000L) r.warnings += TakeWarnings.MIC_FAILED
             val pos = r.heardPosition()
             val counting = pos < r.startFrame && r.count.beatsMs.isNotEmpty()
             _state.update {
@@ -449,6 +459,7 @@ class RecordingController(private val context: Context, private val repo: SongRe
             val vNanos = if (r.videoStartNanos != Long.MAX_VALUE) r.videoStartNanos else recLine.nanosAt(0.0).toLong()
 
             val (peak, rms) = Levels.measure(r.vocal, sr)
+            if (out.underruns > 0) r.warnings += TakeWarnings.UNDERRUN
             if (r.clipped > 5) r.warnings += TakeWarnings.CLIPPED
 
             val off = take.audioOffsetFrames(sr)
