@@ -7,10 +7,17 @@ adb install -r -g app/build/outputs/apk/androidTest/debug/app-debug-androidTest.
 adb logcat -c
 # Los carteles de otras apps del emulador tapan la pantalla; los cuelgues nuestros se buscan en el registro.
 adb shell settings put global hide_error_dialogs 1
+if [ "$1" = menus ]; then
+  # El peor caso: tres botones abajo, letra grande y todo ampliado.
+  adb shell cmd overlay enable-exclusive --category com.android.internal.systemui.navbar.threebutton
+  adb shell settings put system font_scale 1.3
+  adb shell wm density 480
+  sleep 5
+fi
 # El argumento elige el paquete de pruebas.
 adb shell am instrument -w -r ${1:+-e package $P.$1} $P.test/androidx.test.runner.AndroidJUnitRunner | tee recorrido/resultado.txt
 adb logcat -d > recorrido/logcat.txt
-grep -E "imagen a los| Superficie| Player *:|VistaPrevia: [A-Z]" recorrido/logcat.txt | cut -c1-200 | tee recorrido/tiempos.txt
+grep -E "imagen a los| Superficie| Player *:|VistaPrevia: [A-Z]| Menus" recorrido/logcat.txt | cut -c1-200 | tee recorrido/tiempos.txt
 adb pull /sdcard/Android/data/$P/files/recorrido recorrido/capturas || true
 adb pull /sdcard/Movies/TomasVocales recorrido/video || true
 grep -E "FATAL EXCEPTION" -A 25 recorrido/logcat.txt | head -80

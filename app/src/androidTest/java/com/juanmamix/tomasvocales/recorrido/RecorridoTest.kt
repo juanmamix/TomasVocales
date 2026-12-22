@@ -13,6 +13,7 @@ import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
 import com.juanmamix.tomasvocales.App
+import com.juanmamix.tomasvocales.Toques
 import com.juanmamix.tomasvocales.data.LibraryItem
 import com.juanmamix.tomasvocales.data.VocalRange
 import org.junit.Assert.assertEquals
@@ -25,35 +26,7 @@ import java.util.regex.Pattern
 
 /** De punta a punta, tocando la pantalla: canción del repertorio → fragmento → cuatro voces → mezcla → video. */
 @RunWith(AndroidJUnit4::class)
-class RecorridoTest {
-    private val ins = InstrumentationRegistry.getInstrumentation()
-    private val d = UiDevice.getInstance(ins)
-    private val ctx = ins.targetContext
-    private val dir = File(ctx.getExternalFilesDir(null), "recorrido").apply { mkdirs() }
-    private var n = 0
-
-    @Before fun permisos() {
-        Configurator.getInstance().waitForIdleTimeout = 0
-        for (p in listOf(Manifest.permission.CAMERA, Manifest.permission.RECORD_AUDIO, Manifest.permission.POST_NOTIFICATIONS))
-            runCatching { ins.uiAutomation.grantRuntimePermission(ctx.packageName, p) }
-    }
-
-    private fun foto(name: String) { Thread.sleep(500); d.takeScreenshot(File(dir, "%02d-%s.png".format(++n, name))) }
-    private fun re(t: String) = Pattern.compile(".*" + Pattern.quote(t) + ".*", Pattern.CASE_INSENSITIVE or Pattern.DOTALL)
-    private fun busca(t: String, ms: Long): UiObject2? {
-        val end = System.currentTimeMillis() + ms
-        while (System.currentTimeMillis() < end) {
-            // Sin esto, lo que entra al desplazar una lista puede no aparecer nunca.
-            if (android.os.Build.VERSION.SDK_INT >= 34) ins.uiAutomation.clearCache()
-            val o = d.findObject(By.text(re(t))) ?: d.findObject(By.desc(re(t)))
-            if (o != null) return o
-            Thread.sleep(150)
-        }
-        return null
-    }
-    private fun ve(t: String, ms: Long = 20_000): UiObject2 = busca(t, ms) ?: run { foto("FALTA-${t.filter { it.isLetterOrDigit() }.take(20)}"); error("No aparece «$t». En pantalla: " + d.findObjects(By.pkg(ctx.packageName)).mapNotNull { runCatching { it.text ?: it.contentDescription }.getOrNull() }.joinToString(" | ").take(600)) }
-    private fun toca(t: String, ms: Long = 20_000) { val b = ve(t, ms).visibleBounds; d.click(b.centerX(), b.centerY()); Thread.sleep(400) }
-
+class RecorridoTest : Toques("recorrido") {
     /** Espera a que en ese pedazo de pantalla (fracciones) se vea la cámara del emulador: una casa verde. */
     private fun camara(que: String, x0: Float, y0: Float, x1: Float, y1: Float, ms: Long = 25_000) {
         val t0 = System.currentTimeMillis()
@@ -70,12 +43,8 @@ class RecorridoTest {
         foto("SIN-IMAGEN-$que"); error("$que: nunca se vio el video")
     }
 
-    /** Baja por la lista hasta que aparezca. */
-    private fun baja(t: String) { repeat(8) { if (busca(t, 600) != null) return; d.swipe(d.displayWidth / 2, d.displayHeight * 8 / 10, d.displayWidth / 2, d.displayHeight * 7 / 10, 25); Thread.sleep(400) }; ve(t, 500) }
-
     @Test fun deCeroAVideo() {
-        d.wakeUp()
-        ctx.startActivity(ctx.packageManager.getLaunchIntentForPackage(ctx.packageName)!!.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NEW_TASK))
+        abrir()
         ve("Nueva canción", 60_000); foto("biblioteca")
         App.prefs.update { it.copy(range = VocalRange(43, 67, 47, 62)) }
 

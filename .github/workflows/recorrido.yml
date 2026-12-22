@@ -16,7 +16,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        parte: [recorrido, video]
+        include:
+          - { parte: menus, api: 30 }
+          - { parte: menus, api: 35 }
+          - { parte: menus, api: 36 }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -37,7 +40,7 @@ jobs:
       - name: Correr
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 34
+          api-level: ${{ matrix.api }}
           arch: x86_64
           target: google_apis
           profile: pixel_6
@@ -54,9 +57,9 @@ jobs:
           mkdir -p salida && cp -r recorrido/. salida/ && cd salida && find . -size +20M -delete
           git init -q -b tmp && git add -A
           git -c user.name=robot -c user.email=robot@users.noreply.github.com commit -qm "Resultado de ${{ github.sha }}"
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" "tmp:pruebas-resultado-${{ github.ref_name }}-${{ matrix.parte }}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" "tmp:pruebas-resultado-${{ github.ref_name }}-${{ matrix.parte }}${{ matrix.api }}"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ${{ matrix.parte }}
+          name: ${{ matrix.parte }}${{ matrix.api }}
           path: recorrido
