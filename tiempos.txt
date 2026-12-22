@@ -1,0 +1,4 @@
+12-22 23:44:42.347  3999  4186 I Menus   : biblioteca «Nueva canción»: Rect(60, 2110 - 948, 2187), alto 2400, barra 144, aire 69
+12-22 23:44:44.805  3999  4186 I Menus   : calibrar «Empezar»: Rect(60, 2110 - 948, 2187), alto 2400, barra 144, aire 69
+12-22 23:44:53.170  3999  4186 I Menus   : nueva «Empezar en blanco»: Rect(0, 0 - 0, 0), alto 2400, barra 144, aire 2256
+12-22 23:44:56.576  3999  3999 I Player  : SongVM: listo en 482 ms
