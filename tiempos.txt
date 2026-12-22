@@ -1,0 +1,9 @@
+12-22 23:52:19.103  3396  3757 I Menus   : biblioteca «Nueva canción»: Rect(60, 2110 - 948, 2187), alto 2400, barra 144, aire 69
+12-22 23:52:22.090  3396  3757 I Menus   : calibrar «Empezar»: Rect(60, 2110 - 948, 2187), alto 2400, barra 144, aire 69
+12-22 23:52:30.787  3396  3757 I Menus   : nueva «Empezar en blanco»: Rect(0, 0 - 0, 0), alto 2400, barra 144, aire 2256
+12-22 23:52:35.295  3396  3396 I Player  : SongVM: listo en 1039 ms
+12-22 23:52:37.015  3396  3757 I Menus   : cancion «Mezcla»: Rect(524, 1919 - 714, 1982), alto 2400, barra 144, aire 274
+12-22 23:52:37.033  3396  3757 I Menus   : cancion «Grabar Soprano»: Rect(60, 2110 - 948, 2187), alto 2400, barra 144, aire 69
+12-22 23:52:38.998  3396  3757 I Menus   : tono «Bajo»: Rect(192, 2062 - 323, 2130), alto 2400, barra 144, aire 126
+12-22 23:52:42.298  3396  3757 I Menus   : opciones «Guardar como MIDI»: Rect(180, 2132 - 730, 2200), alto 2400, barra 144, aire 56
+12-22 23:52:44.895  3396  3757 I Menus   : letra «Poner la letra»: Rect(60, 2110 - 1020, 2187), alto 2400, barra 144, aire 69

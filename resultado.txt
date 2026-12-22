@@ -1,0 +1,41 @@
+INSTRUMENTATION_STATUS: class=com.juanmamix.tomasvocales.menus.MenusTest
+INSTRUMENTATION_STATUS: current=1
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=1
+INSTRUMENTATION_STATUS: stream=
+com.juanmamix.tomasvocales.menus.MenusTest:
+INSTRUMENTATION_STATUS: test=nadaQuedaAfuera
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.juanmamix.tomasvocales.menus.MenusTest
+INSTRUMENTATION_STATUS: current=1
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=1
+INSTRUMENTATION_STATUS: stack=java.lang.IllegalStateException: No aparece «Agregar voz». En pantalla: Volver | Tono | Más opciones | Noche de paz | Franz Xaver Gruber · 0 de 4 voces · 0:38 | Toda la canción | Tocá para cantar solo una parte | Noche de paz, noche de amor, | todo duerme en derredor. | Soprano, sin toma | Soprano |  | Silenciar Soprano | Contralto, sin toma | Contralto |  | Silenciar Contralto | Tenor, sin toma | Tenor |  | Silenciar Tenor | Bajo, sin toma | Bajo |  | Silenciar Bajo | Escuchar todo | 0:00 | Mezcla | Video | Grabar Soprano
+	at com.juanmamix.tomasvocales.Toques.ve(Toques.kt:41)
+	at com.juanmamix.tomasvocales.Toques.baja(Toques.kt:45)
+	at com.juanmamix.tomasvocales.menus.MenusTest.nadaQuedaAfuera(MenusTest.kt:43)
+
+INSTRUMENTATION_STATUS: stream=
+Error in nadaQuedaAfuera(com.juanmamix.tomasvocales.menus.MenusTest):
+java.lang.IllegalStateException: No aparece «Agregar voz». En pantalla: Volver | Tono | Más opciones | Noche de paz | Franz Xaver Gruber · 0 de 4 voces · 0:38 | Toda la canción | Tocá para cantar solo una parte | Noche de paz, noche de amor, | todo duerme en derredor. | Soprano, sin toma | Soprano |  | Silenciar Soprano | Contralto, sin toma | Contralto |  | Silenciar Contralto | Tenor, sin toma | Tenor |  | Silenciar Tenor | Bajo, sin toma | Bajo |  | Silenciar Bajo | Escuchar todo | 0:00 | Mezcla | Video | Grabar Soprano
+	at com.juanmamix.tomasvocales.Toques.ve(Toques.kt:41)
+	at com.juanmamix.tomasvocales.Toques.baja(Toques.kt:45)
+	at com.juanmamix.tomasvocales.menus.MenusTest.nadaQuedaAfuera(MenusTest.kt:43)
+
+INSTRUMENTATION_STATUS: test=nadaQuedaAfuera
+INSTRUMENTATION_STATUS_CODE: -2
+INSTRUMENTATION_RESULT: stream=
+
+Time: 48.474
+There was 1 failure:
+1) nadaQuedaAfuera(com.juanmamix.tomasvocales.menus.MenusTest)
+java.lang.IllegalStateException: No aparece «Agregar voz». En pantalla: Volver | Tono | Más opciones | Noche de paz | Franz Xaver Gruber · 0 de 4 voces · 0:38 | Toda la canción | Tocá para cantar solo una parte | Noche de paz, noche de amor, | todo duerme en derredor. | Soprano, sin toma | Soprano |  | Silenciar Soprano | Contralto, sin toma | Contralto |  | Silenciar Contralto | Tenor, sin toma | Tenor |  | Silenciar Tenor | Bajo, sin toma | Bajo |  | Silenciar Bajo | Escuchar todo | 0:00 | Mezcla | Video | Grabar Soprano
+	at com.juanmamix.tomasvocales.Toques.ve(Toques.kt:41)
+	at com.juanmamix.tomasvocales.Toques.baja(Toques.kt:45)
+	at com.juanmamix.tomasvocales.menus.MenusTest.nadaQuedaAfuera(MenusTest.kt:43)
+
+FAILURES!!!
+Tests run: 1,  Failures: 1
+
+
+INSTRUMENTATION_CODE: -1
