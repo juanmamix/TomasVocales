@@ -1,0 +1,31 @@
+titulo: Auld Lang Syne
+autor: Tradicional escocesa
+idioma: inglés
+derechos: Letra de Robert Burns (1759–1796), 1788, sobre versos tradicionales. Melodía tradicional escocesa (impresa en 1799). Arreglo propio de la app.
+etiquetas: popular, año nuevo, despedida
+nivel: 2
+compas: 4/4
+unidad: 1/4
+pulso: 1/4
+bpm: 88
+tono: F
+voces: S Soprano, A Contralto, T Tenor, B Bajo
+
+S | C | F3/2 F/ F A | G3/2 F/ G A/G/ | F3/2 F/ A c | d3 d | c3/2 A/ A F | G3/2 F/ G A/G/ | F3/2 D/ D C | F3 d
+A | C | C3/2 C/ C F | E3/2 D/ E F/E/ | C3/2 C/ F F | F3 F | F3/2 F/ F F | E3/2 D/ E F/E/ | C3/2 B,/ B, B, | A,3 F
+T | A, | A,3/2 A,/ A, C | C3/2 C/ C C | A,3/2 A,/ C A, | B,3 B, | A,3/2 A,/ A, A, | C3/2 C/ C C | A,3/2 F,/ F, E, | F,3 B,
+B | F, | F,3/2 F,/ F, F, | C,3/2 C,/ C, C, | F,3/2 F,/ F, F, | B,,3 B,, | F,3/2 F,/ F, D, | C,3/2 C,/ C, C, | F,3/2 B,,/ B,, G,, | F,,3 G,,
+
+S | c3/2 A/ A F | G3/2 F/ G d | c3/2 A/ A c | d3 d | c3/2 A/ A F | G3/2 F/ G A/G/ | F3/2 D/ D C | F3
+A | F3/2 F/ F C | E3/2 D/ E F | F3/2 F/ F F | F3 F | F3/2 F/ F F | E3/2 D/ E F/E/ | C3/2 B,/ B, B, | A,3
+T | C3/2 C/ C A, | C3/2 C/ C D | A,3/2 C/ C A, | B,3 B, | A,3/2 A,/ A, A, | C3/2 C/ C C | A,3/2 F,/ F, E, | F,3
+B | A,,3/2 F,/ F, F, | C,3/2 C,/ C, B,, | F,3/2 F,/ F, F, | B,,3 B,, | F,3/2 F,/ F, D, | C,3/2 C,/ C, C, | F,3/2 B,,/ B,, G,, | F,,3
+
+S: Should auld ac-quain-tance be for-got,
+S: and_ nev-er brought to mind?
+S: Should auld ac-quain-tance be for-got,
+S: and_ days o' auld lang syne?
+S: For auld_ lang_ syne, my dear,
+S: for auld_ lang_ syne,
+S: we'll tak' a cup o' kind-ness yet
+S: for_ auld_ lang_ syne.

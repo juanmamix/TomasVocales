@@ -1,0 +1,34 @@
+titulo: Adeste fideles
+autor: John Francis Wade
+idioma: latín
+derechos: Música y letra latina atribuidas a John Francis Wade (h. 1711–1786), publicadas en el siglo XVIII. Armonización de "A Hymnal" (1916), adaptada.
+etiquetas: navidad, clásico
+nivel: 2
+compas: 4/4
+unidad: 1/4
+pulso: 1/4
+bpm: 104
+tono: G
+voces: S Soprano, A Contralto, T Tenor, B Bajo
+
+S | G | G2 D G | A2 D2 | B A B c | B2 A G | G2 F E | F G A B | F2 E3/2 D/ | D3 z
+A | D | D2 D D | D2 D2 | D D D E | D2 D B, | B, ^C D ^C | D D D D | D2 ^C3/2 D/ | D3 z
+T | B, | B,2 B, B, | A,2 A,2 | G, A, G, G, | G,2 F, G, | G,2 A, A, | A, G, F, E, | A,2 G,3/2 F,/ | F,3 z
+B | G, | G,2 B, G, | F,2 F,2 | G, F, G, C, | D,2 D, E, | E,2 D, A,, | D, B,, F,, G,, | A,,2 A,,3/2 D,/ | D,3 z
+
+S | d2 c B | c2 B2 | A B G A | F3/2 E/ D G
+A | D2 E/F/ G | G F G2 | D D E E | D2 D D
+T | B,2 C D | C2 D2 | A, G, B, C | A,3/2 G,/ F, B,
+B | B,2 A, G, | A,2 G,2 | F, G, E, C, | D,2 D, B,,
+
+S | G F G A | G2 D B | B A B c | B2 A B | c B A G | F2 G c | B2 A3/2 G/ | G3
+A | D D D D | D2 D D | D D D D | D2 D G | F G D D/^C/ | D2 D E | D2- D3/2 B,/ | B,3
+T | B, A, B, C | B,2 B, G, | G, F, G, A, | G,2 A, D | D D A, A, | A,2 G,2 | G,2 F,3/2 G,/ | G,3
+B | G, D, G, F, | G,2 G, G, | G, D, B,, F, | G,2 F, G, | A, G, F, E, | D, C, B,, C, | D,2 D,3/2 G,,/ | G,,3
+
+S: A-des-te fi-de-les, lae-ti tri-um-phan-tes,
+S: ve-ni-te, ve-ni_-te in Beth_-le-hem.
+S: Na-tum vi-de-te re-gem an-ge-lo_-rum.
+S: Ve-ni-te a-do-re-mus,
+S: ve-ni-te a-do-re-mus,
+S: ve-ni-te a-do-re-mus_ Do_-mi-num.

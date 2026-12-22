@@ -1,0 +1,31 @@
+titulo: Amazing Grace
+autor: Melodía "New Britain", tradicional
+idioma: inglés
+derechos: Letra de John Newton (1725–1807), 1779. Melodía tradicional estadounidense "New Britain" (impresa en 1829). Armonización de Edwin O. Excell (1851–1921), 1900, adaptada.
+etiquetas: espiritual, clásico
+nivel: 1
+compas: 3/4
+unidad: 1/4
+pulso: 1/4
+bpm: 84
+tono: G
+voces: S Soprano, A Contralto, T Tenor, B Bajo
+
+S | D | G2 B/G/ | B2 A | G2 E | D2 D | G2 B/G/ | B2 A | d3- | d2 B
+A | B, | B,2 D | D2 C | B,2 C | B,2 B, | B,2 D | D2 D | D3- | D2 D
+T | G, | D,2 G, | G,2 F, | G,2 G, | G,2 G, | D,2 G, | G,2 F, | G,3- | G,2 G,
+B | G,, | G,,2 G,,/B,,/ | D,2 D, | E,2 C, | G,,2 G,, | G,,2 G,,/B,,/ | D,2 C, | B,,3- | B,,2 G,,
+
+S | d3/2 B/ d/B/ | G2 D | E3/2 G/ G/E/ | D2 D | G2 B/G/ | B2 A | G3- | G2
+A | D2 D | D2 D | C3/2 D/ C | B,2 D | B,2 D | G2 F | D3- | D2
+T | B,3/2 G,/ B,/G,/ | G,2 G, | G,2 E,/G,/ | G,2 G, | G,2 G,/B,/ | D2 C | B,3- | B,2
+B | G,2 G, | B,,2 B,, | C,3/2 B,,/ C, | G,,2 B,, | E,2 D, | D,2 D, | G,3- | G,2
+
+S: A-maz-ing_ grace! How sweet the sound
+S: that saved a_ wretch like me!
+S: I once_ was_ lost, but now_ am_ found;
+S: was blind, but_ now I see.
+S2: 'Twas grace that_ taught my heart to fear,
+S2: and grace my_ fears re-lieved;
+S2: how pre_-cious_ did that grace_ ap_-pear
+S2: the hour I_ first be-lieved!

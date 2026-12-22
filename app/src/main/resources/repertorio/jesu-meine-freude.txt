@@ -1,0 +1,47 @@
+titulo: Jesu, meine Freude
+autor: Johann Sebastian Bach
+idioma: alemán
+derechos: Coral del motete BWV 227, armonizado por Johann Sebastian Bach (1685–1750) sobre melodía de Johann Crüger (1598–1662). Letra de Johann Franck (1618–1677). Voces de Bach, sin cambios.
+etiquetas: coral, barroco, clásico
+nivel: 3
+compas: 4/4
+unidad: 1/4
+pulso: 1/4
+bpm: 72
+tono: G
+voces: S Soprano, A Contralto, T Tenor, B Bajo
+
+S | B B A G | F2 E2 | B ^c d B | e2 ^d2
+A | G F E/2 ^D/2 E | E ^D B,2 | G/2 F/2 E D D | G/2 A/2 B B2
+T | E B, C/2 F,/2 G, | C B,/2 A,/2 G,2 | E/2 D/2 ^C/2 B,/2 A, G,/2 A,/2 | B, G F2
+B | E, D, C,3/2 B,,/2 | A,, B,, E,2 | E, A,/2 G,/2 F, G,/2 F,/2 | E,/2 F,/2 G,/2 A,/2 B,2
+
+S | e/2 f/2 g f3/2 f/2 | e4 | B B A G | F2 E2
+A | G/2 A/2 B B3/2 A/2 | G4 | G F E/2 ^D/2 E | E ^D B,2
+T | E E E ^D | B,4 | E B, C/2 F,/2 G, | C B,/2 A,/2 G,2
+B | C B,/2 A,/2 B, B,, | E,4 | E, D, C,3/2 B,,/2 | A,, B,, E,2
+
+S | B ^c d B | e2 ^d2 | e/2 f/2 g f3/2 f/2 | e4
+A | G/2 F/2 E D D | G/2 A/2 B B2 | G/2 A/2 B B3/2 A/2 | G4
+T | E/2 D/2 ^C/2 B,/2 A, G,/2 A,/2 | B, G F2 | E E E ^D | B,4
+B | E, A,/2 G,/2 F, G,/2 F,/2 | E,/2 F,/2 G,/2 A,/2 B,2 | C B,/2 A,/2 B, B,, | E,4
+
+S | B B c B | A3/2 A/2 G2 | B ^c d B | e d/2 ^c/2 c2
+A | G G A G | G F D2 | G G A G/2 A/2 | B B B ^A
+T | E D D D | E D/2 C/2 B,2 | D E D D | G F G F/2 E/2
+B | E,/2 F,/2 G, F, G, | C, D, G,,2 | G, F,/2 E,/2 F, G,/2 F,/2 | E, B,, E, F,
+
+S | B2 B B | A G/2 F/2 F2 | E4
+A | F2 G F | E E E ^D | B,4
+T | ^D2 E F/2 G/2 | A/2 A,/2 B, C B,/2 A,/2 | ^G,4
+B | B,,2 E, D, | C, B,, A,, B,, | E,4
+
+S: Je-su, mei-ne Freu-de,
+S: mei-nes Her-zens Wei-de,
+S: Je_-su, mei-ne Zier!
+S: Ach wie lang, ach lan-ge
+S: ist dem Her-zen ban-ge
+S: und_ ver-langt nach dir!
+S: Got-tes Lamm, mein Bräu-ti-gam,
+S: au-ßer dir soll mir auf_ Er-den
+S: nichts sonst Lie-bers_ wer-den.

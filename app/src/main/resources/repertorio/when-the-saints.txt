@@ -1,0 +1,47 @@
+titulo: When the Saints Go Marching In
+autor: Espiritual tradicional
+idioma: inglés
+derechos: Espiritual afroamericano anónimo, cantado desde fines del siglo XIX (primera grabación: 1923). Arreglo propio de la app.
+etiquetas: espiritual, popular, festiva
+nivel: 2
+compas: 4/4
+unidad: 1/4
+pulso: 1/4
+bpm: 168
+tono: F
+voces: S Soprano, A Contralto, T Tenor, B Bajo
+
+S | z F A B | c4- | c F A B | c4- | c F A B | c2 A2 | F2 A2 | G4-
+A | z C F G | A4- | A C F G | A4- | A C F G | A2 F2 | F2 F2 | E4-
+T | z4 | z F, A, B, | C4- | C F, A, B, | C4 | A,2 A,2 | A,2 C2 | C4-
+B | z4 | F,2 C,2 | F,2 C,2 | F,2 C,2 | F,2 C,2 | F,2 F,2 | D,2 C,2 | C,4-
+
+S | G2 A G | F2 F2 | A2 c c | c B3- | B2 A B | c2 A2 | F2 G2 | F4
+A | E2 F E | C2 C2 | C2 F F | F F3- | F2 F G | A2 F2 | F2 E2 | C4
+T | C2 C B, | A,2 A,2 | A,2 A, A, | B, B,3- | B,2 C C | C2 C2 | B,2 B,2 | A,4
+B | C,2 C, C, | F,2 F,2 | F,2 _E, _E, | D, D,3- | D,2 C, C, | A,,2 D,2 | D,2 C,2 | F,4
+
+S: Oh, when the saints go march-ing in,
+S: oh, when the saints go march-ing in,
+S: Lord, I want to be in that num-ber
+S: when the saints go march-ing in.
+T: Oh, when the saints go march-ing in,
+T: saints go march-ing in,
+T: Lord, I want to be in that num-ber
+T: when the saints go march-ing in.
+B: Bom, bom, bom, bom, bom, bom, bom, bom,
+B: saints go march-ing in,
+B: Lord, I want to be in that num-ber
+B: when the saints go march-ing in.
+S2: Oh, when the sun re-fuse to shine,
+S2: oh, when the sun re-fuse to shine,
+S2: Lord, I want to be in that num-ber
+S2: when the sun re-fuse to shine.
+T2: Oh, when the sun re-fuse to shine,
+T2: sun re-fuse to shine,
+T2: Lord, I want to be in that num-ber
+T2: when the sun re-fuse to shine.
+B2: Bom, bom, bom, bom, bom, bom, bom, bom,
+B2: sun re-fuse to shine,
+B2: Lord, I want to be in that num-ber
+B2: when the sun re-fuse to shine.

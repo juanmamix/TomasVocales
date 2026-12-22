@@ -1,0 +1,27 @@
+titulo: Aloha ʻOe (estribillo)
+autor: Reina Liliʻuokalani
+idioma: hawaiano e inglés
+derechos: Letra y música de la reina Liliʻuokalani de Hawái (1838–1917), publicadas en 1884. Armonización coral original, adaptada (edición digital CC0).
+etiquetas: popular, despedida
+nivel: 2
+compas: 4/4
+unidad: 1/4
+pulso: 1/4
+bpm: 72
+tono: G
+voces: S Soprano, A Contralto, T Tenor, B Bajo
+
+S | G/G/F/ | E G c/E/E/E/ | D G B G/G/ | F/F/F/G/ A/^G/A/c/ | B2 G z/ F/
+A | D/D/D/ | E2 E/C/C/C/ | D2 D D/D/ | D/D/D/D/ D/D/F/F/ | G2 D z/ D/
+T | B,/B,/B,/ | C2 G,/G,/G,/G,/ | B,2 D B,/B,/ | A,/A,/A,/B,/ C/B,/C/E/ | D2 B, z/ B,/
+B | G,/G,/G,,/ | C,2 C,/C,/C,/C,/ | G,2 G,, G,/G,/ | D,/D,/D,/D,/ D,/D,/D,/D,/ | G,2 G,, z/ G,,/
+
+S | E G c3/2 E/ | D/D/G/G/ B3/2 G/ | F3/2 G/ B/A F/ | G5/2
+A | E E E3/2 C/ | D/D/D/D/ D3/2 D/ | D3/2 D/ D3/2 D/ | D5/2
+T | C C G,3/2 G,/ | B,/B,/B,/B,/ D3/2 G,/ | A,3/2 B,/ D/C A,/ | B,5/2
+B | C, C, C,3/2 C,/ | G,/G,/D,/D,/ G,,3/2 B,,/ | D,3/2 D,/ D,3/2 D,/ | G,,5/2
+
+S: A-lo-ha ʻo_-e, a-lo-ha ʻo_-e,
+S: e ke o-na-o-na no-ho i ka li-po,
+S: one fond em-brace, a ho-ʻi a-ʻe au,
+S: un-til we meet_ a-gain.
