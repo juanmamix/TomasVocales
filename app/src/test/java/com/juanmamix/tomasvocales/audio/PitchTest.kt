@@ -42,6 +42,9 @@ class PitchTest {
             check("2o fuerte $m", voice(1.5, { m }, strong2, noise = 0.01), { m })
         }
     }
+    @Test fun `senoide pura`() {
+        for (m in 36..84 step 3) check("senoide $m", voice(0.6, { m.toDouble() }, doubleArrayOf(1.0)), { m.toDouble() }, limit = 6.0)
+    }
     @Test fun `vibrato, ruido y glissando`() {
         val vib = { t: Double -> 62 + 0.5 * Math.sin(2 * Math.PI * 5.5 * t) }
         check("vibrato ±50", voice(3.0, { 62.0 }, normal, vibSemis = 0.5), vib)

@@ -41,6 +41,8 @@ object TakeWarnings {
     const val NO_HEADPHONES = "sin_auriculares"
     /** Los relojes de micrófono y auricular se corrieron más de 20 ms a lo largo de la toma. */
     const val CLOCK_DRIFT = "deriva_de_relojes"
+    /** La guía se entrecortó (teléfono muy cargado): desde ahí la toma puede quedar corrida. */
+    const val UNDERRUN = "guia_entrecortada"
     /** La agrega el repositorio al recuperar una toma después de un cierre inesperado. */
     const val RECOVERED = "recuperada"
 }

@@ -9,6 +9,8 @@ import android.os.Handler
 import android.os.Looper
 import android.os.Process
 import android.os.SystemClock
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
 import kotlin.concurrent.thread
 
 /**
@@ -28,6 +30,11 @@ internal class AudioOut(
     @Volatile private var running = true
     @Volatile private var track: AudioTrack? = null
     @Volatile var framesWritten = 0L; private set
+    /** Cortes de la salida por no llegar a tiempo (teléfono muy cargado): corren todo lo que sigue. */
+    @Volatile var underruns = 0; private set
+
+    /** Frame del stream que suena ahora. Nunca más allá de lo que se escribió. */
+    fun livePosition(): Double = minOf(clock.live(System.nanoTime()), framesWritten.toDouble())
     private lateinit var worker: Thread
 
     fun start(): AudioOut {
@@ -47,23 +54,26 @@ internal class AudioOut(
             track = t
             val chunk = (sampleRate / 100).coerceAtLeast(64)
             val buf = FloatArray(chunk * 2)
-            val pcm = ShortArray(chunk * 2)
+            val pcm = ByteBuffer.allocateDirect(chunk * 4).order(ByteOrder.nativeOrder())
             val ts = AudioTimestamp()
             if (running) t.play()
             val started = System.nanoTime()
+            var baseUnderruns = 0
             while (running) {
                 val n = render(buf, chunk)
                 if (n <= 0) { completed = true; break }
-                for (i in 0 until n * 2) pcm[i] = toShort(buf[i])
-                var off = 0
-                while (off < n * 2 && running) {
-                    val w = t.write(pcm, off, n * 2 - off)
+                pcm.clear()
+                for (i in 0 until n * 2) pcm.putShort(toShort(buf[i]))
+                pcm.flip()
+                while (pcm.hasRemaining() && running) {
+                    val w = t.write(pcm, pcm.remaining(), AudioTrack.WRITE_BLOCKING)
                     if (w < 0) throw IllegalStateException("La salida de audio dejó de responder ($w)")
                     if (w == 0) SystemClock.sleep(2)
-                    off += w
                 }
                 framesWritten += n
                 poll(t, ts, started)
+                // Los del arranque (el buffer recién se está llenando) no cuentan.
+                if (framesWritten < sampleRate / 2) baseUnderruns = t.underrunCount else underruns = t.underrunCount - baseUnderruns
                 onTick()
             }
             // Dejar sonar lo que quedó en el buffer.
