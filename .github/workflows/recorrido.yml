@@ -13,6 +13,10 @@ jobs:
   recorrido:
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        parte: [recorrido, video]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -39,7 +43,7 @@ jobs:
           disk-size: 6000M
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-front emulated -camera-back emulated
           disable-animations: true
-          script: bash .github/recorrido.sh
+          script: bash .github/recorrido.sh ${{ matrix.parte }}
       # También en una rama suelta (se pisa en cada corrida), para verlas sin descargar nada.
       - name: Dejar capturas en una rama
         if: always()
@@ -47,9 +51,9 @@ jobs:
           mkdir -p salida && cp -r recorrido/. salida/ && cd salida && find . -size +20M -delete
           git init -q -b tmp && git add -A
           git -c user.name=robot -c user.email=robot@users.noreply.github.com commit -qm "Resultado de ${{ github.sha }}"
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" "tmp:pruebas-resultado-${{ github.ref_name }}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" "tmp:pruebas-resultado-${{ github.ref_name }}-${{ matrix.parte }}"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: recorrido
+          name: ${{ matrix.parte }}
           path: recorrido

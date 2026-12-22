@@ -5,10 +5,13 @@ mkdir -p recorrido
 adb install -r -g app/build/outputs/apk/debug/app-debug.apk
 adb install -r -g app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
 adb logcat -c
-# Un argumento opcional limita qué clase correr.
-adb shell am instrument -w -r $P.test/androidx.test.runner.AndroidJUnitRunner | tee recorrido/resultado.txt
+# Los carteles de otras apps del emulador tapan la pantalla; los cuelgues nuestros se buscan en el registro.
+adb shell settings put global hide_error_dialogs 1
+# El argumento elige el paquete de pruebas.
+adb shell am instrument -w -r ${1:+-e package $P.$1} $P.test/androidx.test.runner.AndroidJUnitRunner | tee recorrido/resultado.txt
 adb logcat -d > recorrido/logcat.txt
 adb pull /sdcard/Android/data/$P/files/recorrido recorrido/capturas || true
 adb pull /sdcard/Movies/TomasVocales recorrido/video || true
 grep -E "FATAL EXCEPTION" -A 25 recorrido/logcat.txt | head -80
+if grep -E "ANR in $P" -A 12 recorrido/logcat.txt; then echo "La app se colgó"; exit 1; fi
 grep -q "^OK (" recorrido/resultado.txt
