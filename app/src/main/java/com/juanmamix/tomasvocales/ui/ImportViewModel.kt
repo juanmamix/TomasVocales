@@ -74,7 +74,7 @@ class ImportViewModel : ViewModel() {
     private fun nameOf(u: Uri): String = runCatching { ctx.contentResolver.query(u, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { if (it.moveToFirst()) it.getString(0) else null } }.getOrNull() ?: u.lastPathSegment?.substringAfterLast('/') ?: "archivo"
     private fun clean(n: String) = n.substringBeforeLast('.').replace('_', ' ').trim().ifBlank { "Canción" }
     private fun copy(u: Uri, max: Long = Long.MAX_VALUE): File {
-        val f = File.createTempFile("in", null, tmp)
+        val f = File.createTempFile("entrada", null, tmp.apply { mkdirs() })
         try {
             (ctx.contentResolver.openInputStream(u) ?: error("No pude abrir el archivo")).use { i -> f.outputStream().use { o ->
                 val b = ByteArray(1 shl 16); var n = 0L

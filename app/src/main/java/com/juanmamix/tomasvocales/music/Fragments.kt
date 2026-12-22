@@ -41,7 +41,9 @@ object Fragments {
         val cut = IntArray(n + 1)
         for (p in ps) for (k in p.notes) for (t in (k.startMs + 60) / STEP + 1..(k.endMs - 60) / STEP) if (t in cut.indices) cut[t]++
         val downs = beats.filter { it.downbeat }.map { it.ms / STEP }.toHashSet()
-        val lineStarts = ps.flatMap { p -> p.notes.filter { it.newLine }.map { it.startMs / STEP } }.toHashSet()
+        // Los renglones los marca la voz que más letra canta: en un coral, las demás llegan antes o después.
+        val lead = ps.maxBy { p -> p.notes.count { it.lyric != null } }
+        val lineStarts = lead.notes.filter { it.newLine }.map { it.startMs / STEP }.toHashSet()
         // Arrancar en la mitad de una palabra, o cortarla, suena a error.
         val midStart = HashSet<Int>(); val midEnd = HashSet<Int>()
         for (p in ps) { val l = p.notes.filter { it.lyric != null }; for (i in l.indices) { if (l[i].lyric!!.trimEnd().endsWith("-")) { midEnd += (l[i].endMs + STEP - 1) / STEP; if (i + 1 < l.size) midStart += l[i + 1].startMs / STEP } } }
@@ -49,10 +51,19 @@ object Fragments {
 
         // Cada corte candidato, con lo que cuesta. Uno solo por cada medio segundo: el mejor.
         fun best(times: Collection<Int>, cost: (Int) -> Float) = times.filter { it in 0..n }.groupBy { it / 10 }.map { (_, l) -> l.minBy(cost) }.map { it to cost(it) }.filter { it.second < ps.size * .5f + 1.2f }.sortedBy { it.first }
-        fun near(s: Set<Int>, t: Int) = (-2..2).any { t + it in s }
+        fun near(s: Set<Int>, t: Int, by: Int = 2) = (-by..by).any { t + it in s }
         val starts = best(ps.flatMap { p -> p.notes.map { it.startMs / STEP } }.toSet()) { t -> cut[t].toFloat() + (if (near(lineStarts, t)) 0f else 1f) + (if (t in midStart) 1.5f else 0f) + (if (t == 0 || silent[t - 1]) 0f else .3f) + (if (downs.isEmpty() || near(downs, t)) 0f else .15f) }
         val ends = best(ps.flatMap { p -> p.notes.map { (it.endMs + STEP - 1) / STEP } }.toSet()) { t -> cut[minOf(t, n)].toFloat() + (if (t >= n || silent[t] || near(lineStarts, t)) 0f else 1f) + (if (t in midEnd) 1.5f else 0f) }
 
+        // Con letra, un tramo empieza donde empieza un renglón y termina donde termina otro.
+        val byLine = lineStarts.size >= 3
+        val from = if (byLine) starts.filter { near(lineStarts, it.first) } else starts
+        val until = if (byLine) ends.filter { (t, _) -> t >= n || silent[t] || near(lineStarts, t, 5) } else ends
+        return pick(from, until, d, sum, minMs, maxMs, count, ps, end).ifEmpty { if (byLine) pick(starts, ends, d, sum, minMs, maxMs, count, ps, end) else emptyList() }
+    }
+
+    private fun pick(starts: List<Pair<Int, Float>>, ends: List<Pair<Int, Float>>, d: FloatArray, sum: FloatArray, minMs: Int, maxMs: Int, count: Int, ps: List<Part>, end: Int): List<FragmentIdea> {
+        val n = d.size
         class W(val a: Int, val b: Int, val s: Float)
         val all = ArrayList<W>()
         for ((a, ca) in starts) for ((b, cb) in ends) {
@@ -89,6 +100,6 @@ object Fragments {
             sb.append(if (l.endsWith("-")) l.dropLast(1) else "$l ")
             if (sb.length > 26 && !l.endsWith("-")) { sb.append("…"); break }
         }
-        return sb.toString().trim().trimEnd(',', ';', '.', ':').replace(" …", "…")
+        return sb.toString().replace(Regex("[\\s,;.:]+…"), "…").trim().trimEnd(',', ';', '.', ':')
     }
 }
