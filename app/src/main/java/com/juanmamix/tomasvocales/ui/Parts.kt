@@ -5,6 +5,8 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -120,7 +122,7 @@ fun <A> Riel(options: List<Pair<A, String>>, selected: A, onSelect: (A) -> Unit,
     Row(modifier.fillMaxWidth().background(Ink.superficie)) {
         options.forEach { (v, label) ->
             val on = v == selected
-            Box(Modifier.weight(1f).height(48.dp).background(if (on) Ink.texto else Color.Transparent).clickable(role = Role.RadioButton) { onSelect(v) }.padding(horizontal = 4.dp), contentAlignment = Alignment.Center) {
+            Box(Modifier.weight(1f).height(48.dp).background(if (on) Ink.texto else Color.Transparent).selectable(on, role = Role.RadioButton) { onSelect(v) }.padding(horizontal = 4.dp), contentAlignment = Alignment.Center) {
                 T(label, Tipo.dato.copy(fontSize = 14.sp), color = if (on) Ink.fondo else Ink.texto, maxLines = 2, align = androidx.compose.ui.text.style.TextAlign.Center)
             }
         }
@@ -129,7 +131,7 @@ fun <A> Riel(options: List<Pair<A, String>>, selected: A, onSelect: (A) -> Unit,
 
 @Composable
 fun Interruptor(text: String, on: Boolean, onChange: (Boolean) -> Unit, detail: String? = null, modifier: Modifier = Modifier) {
-    Row(modifier.fillMaxWidth().heightIn(min = 56.dp).clickable(role = Role.Switch) { onChange(!on) }.padding(horizontal = Margen, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(modifier.fillMaxWidth().heightIn(min = 56.dp).toggleable(on, role = Role.Switch) { onChange(it) }.padding(horizontal = Margen, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f).padding(end = 16.dp)) {
             T(text, Tipo.cuerpo)
             if (detail != null) T(detail, Tipo.dato)

@@ -43,6 +43,8 @@ class RecorridoTest {
     private fun busca(t: String, ms: Long): UiObject2? {
         val end = System.currentTimeMillis() + ms
         while (System.currentTimeMillis() < end) {
+            // Sin esto, lo que entra al desplazar una lista puede no aparecer nunca.
+            if (android.os.Build.VERSION.SDK_INT >= 34) ins.uiAutomation.clearCache()
             val o = d.findObject(By.text(re(t))) ?: d.findObject(By.desc(re(t)))
             if (o != null) return o
             Thread.sleep(150)
