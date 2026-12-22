@@ -15,7 +15,8 @@ enum class Bus { GUIDE, VOICE, CLICK }
 
 /**
  * Pista de la mezcla: un PCM ubicado en la línea de tiempo de la canción. gain/pan/muted se pueden
- * cambiar mientras suena; la mezcla los suaviza (~20 ms) para que no haga clicks.
+ * cambiar mientras suena; la mezcla los suaviza (~20 ms) para que no haga clicks. También la ubicación
+ * y el recorte (offsetFrames/inFrame/outFrame): el salto se cruza con un fundido de ~10 ms.
  */
 class MixTrack(
     val id: String,
@@ -36,6 +37,11 @@ class MixTrack(
     @Volatile var gain = gain
     @Volatile var pan = pan
     @Volatile var muted = muted
+    /**
+     * Nivelado automático (y otros factores fijos): multiplica a [gain]. La pantalla mueve [gain] con el
+     * fader de la voz sin tener que saber cuánto levantó o bajó el nivelado.
+     */
+    @Volatile var baseGain = 1f
     /** Último pico de salida (0..1), para los medidores. */
     @Volatile var level = 0f
 }
