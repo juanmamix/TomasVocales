@@ -320,7 +320,7 @@ private fun <P : VideoPreview> Superficie(key: Any?, song: Song, modifier: Modif
         SurfaceView(ctx).apply {
             holder.addCallback(object : SurfaceHolder.Callback {
                 override fun surfaceCreated(h: SurfaceHolder) {}
-                override fun surfaceChanged(h: SurfaceHolder, f: Int, w: Int, hh: Int) { surface = Triple(h.surface, w, hh); preview?.setSurface(h.surface, w, hh) }
+                override fun surfaceChanged(h: SurfaceHolder, f: Int, w: Int, hh: Int) { android.util.Log.i("Superficie", "lista ${w}x$hh, vista previa=${preview != null}"); surface = Triple(h.surface, w, hh); preview?.setSurface(h.surface, w, hh) }
                 // Tiene que soltarse ANTES de volver de acá: después la superficie ya no existe.
                 override fun surfaceDestroyed(h: SurfaceHolder) { surface = null; preview?.setSurface(null, 0, 0) }
             })
@@ -328,8 +328,18 @@ private fun <P : VideoPreview> Superficie(key: Any?, song: Song, modifier: Modif
     }
     DisposableEffect(key) {
         val p = make(); preview = p
+        android.util.Log.i("Superficie", "vista previa creada, superficie=${surface != null}")
         surface?.let { p.setSurface(it.first, it.second, it.third) }
         onDispose { preview = null; p.setSurface(null, 0, 0); p.release() }
+    }
+    // Con la pantalla quieta, nadie pide el dibujo que le da vida a la superficie: pedirlo hasta que exista.
+    LaunchedEffect(view) {
+        repeat(20) {
+            kotlinx.coroutines.delay(250)
+            if (surface != null) return@LaunchedEffect
+            android.util.Log.i("Superficie", "falta: unida=${view.isAttachedToWindow} visible=${view.isShown} ${view.width}x${view.height}")
+            view.requestLayout(); view.invalidate()
+        }
     }
     LaunchedEffect(preview, song) { preview?.let { it.update(song); sync(it) } }
     AndroidView({ view }, modifier)

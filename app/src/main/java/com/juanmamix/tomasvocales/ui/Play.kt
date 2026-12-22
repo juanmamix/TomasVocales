@@ -58,6 +58,7 @@ abstract class PlayerViewModel(songId: String) : SongViewModel(songId) {
 
     protected suspend fun rebuild(s0: Song) {
         preparing.value = true; failure.value = null
+        val t0 = android.os.SystemClock.uptimeMillis()
         try {
             val l = withContext(Dispatchers.Default) { tracks(s0) }
             // Pudo cambiar el volumen mientras se sintetizaba.
@@ -69,6 +70,7 @@ abstract class PlayerViewModel(songId: String) : SongViewModel(songId) {
             val t = Transports.create(App.context, s.sampleRate, s.lengthFrames, l, wet, size)
             t.seek(lastFrame.coerceIn(0, s.lengthFrames)); applyLive(t, s)
             _t.value = t
+            android.util.Log.i("Player", "${javaClass.simpleName}: listo en ${android.os.SystemClock.uptimeMillis() - t0} ms")
             old?.release()
             if (was || want.value) t.play()
             want.value = false
