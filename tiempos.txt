@@ -1,0 +1,25 @@
+12-22 02:26:31.127  3334  3334 I Player  : SongVM: listo en 10678 ms
+12-22 02:26:38.189  3334  3334 I Player  : PartsVM: listo en 199 ms
+12-22 02:27:03.559  3334  3334 I Player  : SongVM: listo en 233 ms
+12-22 02:27:30.826  3334  3334 I Player  : SongVM: listo en 941 ms
+12-22 02:27:53.168  3334  3334 I Player  : SongVM: listo en 358 ms
+12-22 02:28:16.389  3334  3334 I Player  : SongVM: listo en 341 ms
+12-22 02:28:40.937  3334  3334 I Player  : SongVM: listo en 580 ms
+12-22 02:28:46.249  3334  3334 I Player  : TakesVM: listo en 253 ms
+12-22 02:28:46.307  3334  3334 I Superficie: vista previa creada, superficie=false
+12-22 02:28:46.404  3334  3334 I Superficie: lista 1080x1039, vista previa=true
+12-22 02:28:47.539  3334  3548 I Recorrido: tomas: imagen a los 806 ms
+12-22 02:28:51.673  3334  7559 W VistaPrevia: Decodificador de td29343eae317
+12-22 02:28:53.215  3334  3548 I Recorrido: tomas-suena: imagen a los 238 ms
+12-22 02:29:01.491  3334  3334 I Player  : MixVM: listo en 349 ms
+12-22 02:29:07.963  3334  3334 I Player  : VideoVM: listo en 227 ms
+12-22 02:29:08.008  3334  3334 I Superficie: vista previa creada, superficie=false
+12-22 02:29:08.286  3334  3334 I Superficie: falta: unida=true visible=true 609x1082
+12-22 02:29:08.293  3334  3334 I Superficie: lista 609x1082, vista previa=true
+12-22 02:29:09.941  3334  3548 I Recorrido: video-00: imagen a los 1807 ms
+12-22 02:29:13.104  3334  8621 W VistaPrevia: Decodificador de t4fff91ddb3c8
+12-22 02:29:13.554  3334  8621 W VistaPrevia: Decodificador de tf8d2be66ccd3
+12-22 02:29:13.712  3334  8621 W VistaPrevia: Decodificador de t43fbbc9b2727
+12-22 02:29:17.976  3334  3548 I Recorrido: video-01: imagen a los 8035 ms
+12-22 02:29:18.101  3334  3548 I Recorrido: video-10: imagen a los 124 ms
+12-22 02:29:18.200  3334  3548 I Recorrido: video-11: imagen a los 99 ms
