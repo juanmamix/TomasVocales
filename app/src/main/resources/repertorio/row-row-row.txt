@@ -1,0 +1,28 @@
+titulo: Row, Row, Row Your Boat (canon)
+autor: Eliphalet Oram Lyte
+idioma: inglés
+derechos: Letra tradicional estadounidense (publicada en 1852). Melodía publicada en 1881 por Eliphalet Oram Lyte (1842–1913).
+etiquetas: canon, infantil, popular
+nivel: 1
+compas: 6/8
+unidad: 1/8
+pulso: 3/8
+bpm: 84
+tono: D
+voces: A Voz 1, B Voz 2, C Voz 3, D Voz 4
+copia: A > B 2
+copia: A > C 4
+copia: A > D 6
+
+A | D3 D3 | D2 E F3 | F2 E F2 G | A6 | ddd AAA | FFF DDD | A2 G F2 E | D6
+A | D3 D3 | D2 E F3 | F2 E F2 G | A6 | ddd AAA | FFF DDD | A2 G F2 E | D6
+A | z6 | z6 | z6 | z6 | z6 | z6
+
+A: Row, row, row your boat
+A: gen-tly down the stream;
+A: mer-ri-ly, mer-ri-ly, mer-ri-ly, mer-ri-ly,
+A: life is but a dream.
+A: Row, row, row your boat
+A: gen-tly down the stream;
+A: mer-ri-ly, mer-ri-ly, mer-ri-ly, mer-ri-ly,
+A: life is but a dream.

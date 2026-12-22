@@ -1,0 +1,49 @@
+titulo: Jingle Bells
+autor: James Lord Pierpont
+idioma: inglés
+derechos: Letra y música de James Lord Pierpont (1822–1893), publicadas en 1857. Arreglo propio de la app.
+etiquetas: navidad, popular, festiva
+nivel: 2
+compas: 2/4
+unidad: 1/8
+pulso: 1/4
+bpm: 108
+tono: G
+voces: S Soprano, A Contralto, T Tenor, B Bajo
+
+S | D B A G | D3 D/D/ | D B A G | E4 | E c B A | F4 | d d c A | B4
+A | B, D C B, | B,3 B,/B,/ | B, D C B, | C4 | C E D C | D4 | F F F F | G4
+T | G, G, G, G, | G,3 G,/G,/ | G, G, G, G, | G,4 | G, G, G, A, | A,4 | A, A, A, C | B,4
+B | G,, G,, G,, G,, | G,,3 G,,/G,,/ | G,, G,, G,, G,, | C,4 | C, C, C, A,, | D,4 | D, D, D, D, | G,,4
+
+S | D B A G | D4 | D B A G | E3 E | E c B A | d d d d | e d c A | G2 z2
+A | B, D C B, | B,4 | B, D C B, | C3 C | C E D F | F F F F | G F F F | D2 z2
+T | G, G, G, G, | G,4 | G, G, G, G, | G,3 G, | G, G, G, C | A, A, A, A, | B, A, A, C | B,2 z2
+B | G,, G,, G,, G,, | G,,4 | G,, G,, G,, G,, | C,3 C, | C, C, C, D, | D, D, D, D, | D, D, D, D, | G,,2 z2
+
+S | B B B2 | B B B2 | B d G3/2 A/ | B4 | c c c3/2 c/ | c B B B/B/ | B A A B | A2 d2
+A | G G G2 | G G G2 | G G D3/2 D/ | D4 | E E E3/2 E/ | E D D D/D/ | D ^C ^C ^C | D2 D2
+T | D D D2 | D D D2 | D B, B,3/2 C/ | B,4 | G, G, G,3/2 G,/ | G, G, G, G,/G,/ | G, G, G, G, | F,2 F,2
+B | G, G, G,2 | G, G, G,2 | G, G, G,3/2 F,/ | G,4 | C, C, C,3/2 C,/ | C, G,, G,, G,,/G,,/ | G,, A,, A,, A,, | D,2 D,2
+
+S | B B B2 | B B B2 | B d G3/2 A/ | B4 | c c c3/2 c/ | c B B B/B/ | d d c A | G4
+A | D D D2 | D D D2 | D D D3/2 D/ | D4 | E E E3/2 E/ | E D D D/D/ | D D F F | D4
+T | G, G, G,2 | G, G, G,2 | G, B, B,3/2 C/ | B,4 | G, G, G,3/2 G,/ | G, G, G, G,/G,/ | A, A, A, C | B,4
+B | G,, G,, G,,2 | G,, G,, G,,2 | G,, G,, G,3/2 F,/ | G,4 | C, C, C,3/2 C,/ | C, G,, G,, G,,/G,,/ | F,, F,, D, D, | G,,4
+
+S: Dash-ing through the snow
+S: in a one-horse o-pen sleigh,
+S: o'er the fields we go,
+S: laugh-ing all the way;
+S: bells on bob-tail ring,
+S: mak-ing spir-its bright,
+S: what fun it is to laugh and sing
+S: a sleigh-ing song to-night!
+S: Jin-gle bells, jin-gle bells,
+S: jin-gle all the way!
+S: Oh, what fun it is to ride
+S: in a one-horse o-pen sleigh!_
+S: Jin-gle bells, jin-gle bells,
+S: jin-gle all the way!
+S: Oh, what fun it is to ride
+S: in a one-horse o-pen sleigh!

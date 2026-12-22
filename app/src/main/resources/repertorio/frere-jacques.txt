@@ -1,0 +1,28 @@
+titulo: Frère Jacques (canon)
+autor: Tradicional francesa
+idioma: francés
+derechos: Canon tradicional francés anónimo, manuscrito de h. 1780. Es la melodía de "Martinillo" y "Fray Santiago".
+etiquetas: canon, infantil, popular
+nivel: 1
+compas: 4/4
+unidad: 1/4
+pulso: 1/4
+bpm: 116
+tono: F
+voces: A Voz 1, B Voz 2, C Voz 3, D Voz 4
+copia: A > B 2
+copia: A > C 4
+copia: A > D 6
+
+A | F G A F | F G A F | A B c2 | A B c2 | c/d/c/B/ A F | c/d/c/B/ A F | F C F2 | F C F2
+A | F G A F | F G A F | A B c2 | A B c2 | c/d/c/B/ A F | c/d/c/B/ A F | F C F2 | F C F2
+A | z4 | z4 | z4 | z4 | z4 | z4
+
+A: Frè-re Jac-ques, frè-re Jac-ques,
+A: dor-mez-vous? dor-mez-vous?
+A: Son-nez les ma-ti-nes, son-nez les ma-ti-nes:
+A: din, dan, don! din, dan, don!
+A: Frè-re Jac-ques, frè-re Jac-ques,
+A: dor-mez-vous? dor-mez-vous?
+A: Son-nez les ma-ti-nes, son-nez les ma-ti-nes:
+A: din, dan, don! din, dan, don!

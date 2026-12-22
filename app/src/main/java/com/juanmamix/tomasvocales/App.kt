@@ -12,12 +12,16 @@ import kotlinx.coroutines.SupervisorJob
 class App : Application() {
     override fun onCreate() {
         super.onCreate()
+        context = this
         repo = SongRepository(filesDir)
         prefs = Prefs(this)
         jobs = JobCenter(this, scope)
     }
 
     companion object {
+        lateinit var context: android.content.Context
+        /** La biblioteca ya se leyó en este proceso. */
+        @Volatile var loaded = false
         lateinit var repo: SongRepository
         lateinit var prefs: Prefs
         lateinit var jobs: JobCenter

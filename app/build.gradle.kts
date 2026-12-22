@@ -33,6 +33,8 @@ android {
         getByName("debug") {
             // x86_64 solo para los tests en emulador.
             ndk { abiFilters += listOf("arm64-v8a", "x86_64") }
+            // -Psufijo=.prueba instala una copia aparte, sin tocar la app de todos los días.
+            (findProperty("sufijo") as String?)?.let { applicationIdSuffix = it }
             signingConfig = signingConfigs.getByName("fija")
         }
         getByName("release") {
@@ -57,6 +59,8 @@ android {
         unitTests.all { it.maxHeapSize = "3g" }
     }
     androidResources { noCompress += listOf("onnx") }
+    // Bibliotecas nativas comprimidas dentro del APK: la de ONNX Runtime pasa de 28 a 11 MB de descarga.
+    packaging { jniLibs { useLegacyPackaging = true } }
     kotlinOptions {
         jvmTarget = "17"
     }
@@ -84,9 +88,11 @@ dependencies {
     implementation("androidx.camera:camera-video:$camerax")
     implementation("androidx.camera:camera-view:$camerax")
 
-    implementation("com.microsoft.onnxruntime:onnxruntime-android:1.20.0")
+    implementation("com.microsoft.onnxruntime:onnxruntime-android:1.28.0")
 
     testImplementation("junit:junit:4.13.2")
+    // La misma API de Java que en Android, con binarios de escritorio: los tests corren los modelos de verdad.
+    testImplementation("com.microsoft.onnxruntime:onnxruntime:1.28.0")
     testImplementation("org.robolectric:robolectric:4.14.1")
     testImplementation("androidx.test.ext:junit:1.2.1")
     testImplementation(platform("androidx.compose:compose-bom:2024.12.01"))
@@ -98,4 +104,5 @@ dependencies {
     androidTestImplementation("androidx.test:runner:1.6.2")
     androidTestImplementation("androidx.test:rules:1.6.1")
     androidTestImplementation("androidx.test.ext:junit:1.2.1")
+    androidTestImplementation("androidx.test.uiautomator:uiautomator:2.3.0")
 }

@@ -1,0 +1,31 @@
+titulo: La cucaracha
+autor: Tradicional mexicana
+idioma: castellano
+derechos: Corrido tradicional anónimo, documentado desde el siglo XIX. Arreglo propio de la app.
+etiquetas: popular, latinoamérica, divertida
+nivel: 1
+compas: 4/4
+unidad: 1/8
+pulso: 1/4
+bpm: 126
+tono: G
+voces: S Soprano, A Contralto, T Tenor, B Bajo
+
+S | DDD | G3 B2 DDD | G3 B5- | B2 GG FF EE | D5 DDD
+A | B,B,B, | D3 G2 B,B,B, | D3 G5- | G2 DD DD CC | A,5 A,A,A,
+T | G,G,G, | B,3 D2 G,G,G, | B,3 D5- | D2 B,B, A,A, A,A, | F,5 F,F,F,
+B | G,,G,,G,, | G,3 G,2 G,,G,,G,, | G,3 G,5- | G,2 G,G, D,D, A,,A,, | D,5 D,D,D,
+
+S | F3 A2 DDD | F3 A5- | A2 de dc BA | G5
+A | D3 F2 A,A,A, | D3 F5- | F2 FG FF GF | D5
+T | A,3 C2 F,F,F, | A,3 C5- | C2 A,A, A,A, B,C | B,5
+B | D,3 D,2 D,D,D, | D,3 D,5- | D,2 D,D, D,D, D,D, | G,,5
+
+S: La cu-ca-ra-cha, la cu-ca-ra-cha,
+S: ya no pue-de ca-mi-nar;
+S: por-que no tie-ne, por-que le fal-ta
+S: las dos pa-ti-tas de~a-trás.
+S2: La cu-ca-ra-cha, la cu-ca-ra-cha,
+S2: ya no pue-de ca-mi-nar;
+S2: por-que le fal-ta, por-que no tie-ne
+S2: u-na pa-ti-ta de~a-trás.

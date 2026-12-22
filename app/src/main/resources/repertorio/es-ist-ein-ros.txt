@@ -1,0 +1,37 @@
+titulo: Es ist ein Ros entsprungen
+autor: Michael Praetorius
+idioma: alemán
+derechos: Melodía y letra alemanas anónimas (Colonia, 1599). Armonización de Michael Praetorius (1571–1621), 1609, casi intacta.
+etiquetas: navidad, renacimiento
+nivel: 3
+compas: 4/4
+unidad: 1/4
+pulso: 1/4
+bpm: 96
+tono: F
+voces: S Soprano, A Contralto, T Tenor, B Bajo
+
+S | c2 | c c d c | c2 A2 | B2 A G- | G F2 E | F2 c2 | c c d c | c2 A2 | B2 A G- | G F2 E | F2 z A
+A | A2 | A F F F | E2 D2 | D2 C2 | D A, C C | C2 A2 | A F F F | E2 D2 | D2 C2 | D A, C C | C2 z F
+T | C2 | C A, B, A, | G,2 F,2 | F,2 A, C | B, A,2 G, | A,2 C2 | C A, B, A, | G,2 F,2 | F,2 A, C | B, A,2 G, | A,2 z C
+B | F,2 | F, F, B, F, | C,2 D,2 | B,,2 F, E, | D,2 C, C, | F,2 F,2 | F, F, B, F, | C,2 D,2 | B,,2 F, E, | D,2 C, C, | F,2 z F,
+
+S | G E F D | C2 z c | c c d c | c2 A2 | B2 A G- | G F2 E | F2
+A | D C C =B, | C2 z E | G F F F | E2 D2 | D2 F D | E F C C | C2
+T | B, A, A, G, | E,2 z G, | G, A, B, A, | G,2 ^F,2 | G,2 C B, | A,2 G, G, | A,2
+B | G, A, F, G, | C,2 z C, | E, F, B,, F, | C,2 D,2 | G,,2 A,, B,, | C,2 C, C, | F,,2
+
+S: Es ist ein Ros ent-sprun-gen
+S: aus ei-ner Wur-zel zart,
+S: wie uns die Al-ten sun-gen,
+S: von Jes-se kam die Art
+S: und hat ein Blüm-lein bracht
+S: mit-ten im kal-ten Win-ter,
+S: wohl zu der hal-ben Nacht.
+S2: Das Rös-lein, das ich mei-ne,
+S2: da-von Je-sa-ia sagt,
+S2: hat uns ge-bracht al-lei-ne
+S2: Ma-rie, die rei-ne Magd.
+S2: Aus Got-tes ew-gem Rat
+S2: hat sie ein Kind ge-bo-ren
+S2: wohl zu der hal-ben Nacht.

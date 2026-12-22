@@ -174,6 +174,10 @@ data class VideoLayout(
 @Serializable
 data class YouTubeRef(val videoId: String, val title: String = "")
 
+/** Un tramo de la canción con nombre propio, para hacer tomas y videos cortos. */
+@Serializable
+data class Fragment(val id: String, val name: String, val inMs: Long, val outMs: Long)
+
 @Serializable
 data class Song(
     val id: String,
@@ -196,7 +200,17 @@ data class Song(
     val catalogId: String? = null,
     /** BPM manual si no hay partitura (para la cuenta previa). */
     val bpm: Int? = null,
+    val fragments: List<Fragment> = emptyList(),
+    /** Fragmento en el que se está trabajando; null = la canción entera. */
+    val focusId: String? = null,
+    /**
+     * Tomas finales de los tramos que NO están activos (id del fragmento, o "" para la canción entera →
+     * voz → toma). Las del tramo activo están en Voice.finalTakeId, así el resto de la app no se entera.
+     * Se cambia de tramo solo con Songs.focus.
+     */
+    val stash: Map<String, Map<String, String>> = emptyMap(),
 ) {
+    val focus: Fragment? get() = fragments.firstOrNull { it.id == focusId }
     val durationMs: Long get() = lengthFrames * 1000 / sampleRate
     fun voice(id: String?) = voices.firstOrNull { it.id == id }
     fun partOf(v: Voice) = score?.part(v.partId)

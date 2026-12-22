@@ -27,23 +27,27 @@ data class ImportedScore(val title: String?, val tracks: List<ImportedTrack>, va
 
 object ScoreImport {
     /** Detecta y lee MIDI (.mid/.kar, formatos 0 y 1, con letra) o MusicXML (.musicxml/.xml/.mxl). Error claro en español. */
-    fun parse(bytes: ByteArray, fileName: String): ImportedScore = TODO("música")
+    fun parse(bytes: ByteArray, fileName: String): ImportedScore = parseScoreFile(bytes, fileName)
 }
 
-object MidiExport { fun write(score: Score, transposeByPart: Map<String, Int> = emptyMap()): ByteArray = TODO("música") }
+object MidiExport {
+    /** MIDI formato 1: una pista por parte, con nombre, compás, tempo y letra (0x05). [transposeByPart]: partId → semitonos. */
+    fun write(score: Score, transposeByPart: Map<String, Int> = emptyMap()): ByteArray = writeMidi(score, transposeByPart)
+}
 
 object VoiceSplit {
     /** Divide una parte con acordes en hasta [voices] líneas monofónicas, de la más aguda a la más grave, con conducción suave. */
-    fun split(part: Part, voices: Int): List<Part> = TODO("música")
+    fun split(part: Part, voices: Int): List<Part> = splitVoices(part, voices)
 }
 
 object Lyrics {
-    fun parseLrc(text: String): List<LyricLine> = TODO("música")
-    /** Reparte una letra pegada (renglones) en las notas de la parte, silabeando castellano (con sinalefas razonables), una sílaba por nota. */
-    fun attach(part: Part, text: String): Part = TODO("música")
+    fun parseLrc(text: String): List<LyricLine> = readLrc(text)
+    /** Reparte una letra pegada (renglones) en las notas de la parte, silabeando castellano (con sinalefas razonables), una sílaba por nota.
+     * Para forzar la separación se pueden escribir guiones dentro de la palabra ("can-ción") y "_" para alargar una nota más. */
+    fun attach(part: Part, text: String): Part = attachLyrics(part, text)
     /** Renglones con tiempo, armados desde las sílabas de la parte (o de otra parte con letra si esta no tiene). */
-    fun lines(score: Score, part: Part?): List<TimedLine> = TODO("música")
-    fun syllabify(word: String): List<String> = TODO("música")
+    fun lines(score: Score, part: Part?): List<TimedLine> = timedLines(score, part)
+    fun syllabify(word: String): List<String> = Silabas.split(word)
 }
 
 data class TimedSyllable(val text: String, val startMs: Int, val endMs: Int)
@@ -64,17 +68,17 @@ data class FitSuggestion(
 
 object RangeFit {
     /** Busca la transposición global (-11..+11) y octavas por parte que mejor caen en el rango de UNA persona que canta todas las voces. A igualdad, la menor transposición. */
-    fun suggest(parts: List<Part>, range: VocalRange): FitSuggestion = TODO("música")
+    fun suggest(parts: List<Part>, range: VocalRange): FitSuggestion = suggestFit(parts, range)
     /** Porcentaje (0..1 por duración) de la parte dentro del rango con esa transposición. */
-    fun inRange(part: Part, transpose: Int, range: VocalRange): Float = TODO("música")
+    fun inRange(part: Part, transpose: Int, range: VocalRange): Float = fractionIn(part, transpose, range.low, range.high)
 }
 
 object Tuning {
     /** Porcentaje 0..100 del tiempo de nota cantado a ±50 cents (octava indistinta), dada la curva (ms, midi). null si no hay notas en el tramo. */
-    fun score(part: Part, transpose: Int, curve: List<Pair<Int, Float>>, fromMs: Int, toMs: Int): Int? = TODO("música")
+    fun score(part: Part, transpose: Int, curve: List<Pair<Int, Float>>, fromMs: Int, toMs: Int): Int? = tuningScore(part, transpose, curve, fromMs, toMs)
 }
 
-object NoteNames { /** "Do4", "Fa#3" */ fun of(midi: Int): String = TODO("música") }
+object NoteNames { /** "Do4", "Fa#3" */ fun of(midi: Int): String = noteName(midi) }
 
 /** Repertorio incluido: solo obras de dominio público. */
 data class CatalogEntry(
@@ -86,6 +90,7 @@ data class CatalogEntry(
 )
 
 object Catalog {
-    fun entries(): List<CatalogEntry> = TODO("música")
-    fun score(id: String): Score = TODO("música")
+    fun entries(): List<CatalogEntry> = Repertorio.entries
+    /** IllegalArgumentException si el id no existe. */
+    fun score(id: String): Score = Repertorio.score(id)
 }

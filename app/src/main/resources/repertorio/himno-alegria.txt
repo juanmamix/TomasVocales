@@ -1,0 +1,49 @@
+titulo: Himno a la alegría
+autor: Ludwig van Beethoven
+idioma: alemán
+derechos: Música de Ludwig van Beethoven (1770–1827), Novena sinfonía. Poema de Friedrich Schiller (1759–1805). Arreglo propio de la app.
+etiquetas: clásico
+nivel: 2
+compas: 4/4
+unidad: 1/4
+pulso: 1/4
+bpm: 120
+tono: G
+voces: S Soprano, A Contralto, T Tenor, B Bajo
+
+S | B B c d | d c B A | G G A B | B3/2 A/ A2
+A | D D D D | D D D D | D E D D | D3/2 D/ D2
+T | G, G, A, B, | B, A, G, F, | B, B, A, G, | G,3/2 F,/ F,2
+B | G, G, F, G, | G, F, G, D, | G, E, F, G, | D,3/2 D,/ D,2
+
+S | B B c d | d c B A | G G A B | A3/2 G/ G2
+A | D D D D | D D D D | D E D D | F3/2 D/ D2
+T | G, G, A, B, | B, A, G, F, | B, B, A, G, | C3/2 B,/ B,2
+B | G,, G, F, G, | G, F, G, D, | G, E, F, G, | D,3/2 G,/ G,2
+
+S | A A B G | A B/c/ B G | A B/c/ B A | G A D B-
+A | F F G D | F G/A/ G D | F G/A/ G D | E E D2
+T | D D D B, | D D D B, | D D D D | B, G, F,2
+B | D, D, G, G, | D, D, G, G, | D, D,/F,/ G, F, | E, ^C, D,2
+
+S | B B c d | d c B A | G G A B | A3/2 G/ G2
+A | D D D D | D D D D | D E D D | F3/2 D/ D2
+T | G, G, A, B, | B, A, G, F, | B, B, A, G, | C3/2 B,/ B,2
+B | G,, G, F, G, | G, F, G, D, | G, E, F, G, | D,3/2 G,/ G,2
+
+S: Freu-de, schö-ner Göt-ter-fun-ken,
+S: Toch-ter aus E-ly-si-um,
+S: wir be-tre-ten feu-er-trun-ken,
+S: Himm-li-sche, dein Hei-lig-tum!
+S: Dei-ne Zau-ber bin-den_ wie-der,
+S: was die_ Mo-de streng ge-teilt;
+S: al-le Men-schen wer-den Brü-der,
+S: wo dein sanf-ter Flü-gel weilt.
+S2: Wem der gro-ße Wurf ge-lun-gen,
+S2: ei-nes Freun-des Freund zu sein,
+S2: wer ein hol-des Weib er-run-gen,
+S2: mi-sche sei-nen Ju-bel ein!
+S2: Ja, wer auch nur ei-ne_ See-le
+S2: sein nennt_ auf dem Er-den-rund!
+S2: Und wer's nie ge-konnt, der steh-le
+S2: wei-nend sich aus die-sem Bund.
