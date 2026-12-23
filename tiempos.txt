@@ -1,0 +1,21 @@
+12-23 00:07:38.028  3635  3841 I Menus   : biblioteca «Nueva canción»: Rect(60, 2086 - 948, 2163), alto 2400, barra 144, aire 93
+12-23 00:07:40.559  3635  3841 I Menus   : calibrar «Empezar»: Rect(60, 2086 - 948, 2163), alto 2400, barra 144, aire 93
+12-23 00:07:43.992  3635  3841 I Menus   : nueva «Empezar en blanco»: Rect(60, 2086 - 1020, 2163), alto 2400, barra 144, aire 93
+12-23 00:07:47.672  3635  3635 I Player  : SongVM: listo en 563 ms
+12-23 00:07:49.641  3635  3841 I Menus   : cancion «Mezcla»: Rect(524, 1895 - 714, 1958), alto 2400, barra 144, aire 298
+12-23 00:07:49.650  3635  3841 I Menus   : cancion «Grabar Soprano»: Rect(60, 2086 - 948, 2163), alto 2400, barra 144, aire 93
+12-23 00:07:50.367  3635  3635 I Player  : TakesVM: listo en 39 ms
+12-23 00:07:50.855  3635  3841 I Menus   : voz «Escuchar y ensayar»: Rect(320, 1889 - 844, 1952), alto 2400, barra 144, aire 304
+12-23 00:07:50.860  3635  3841 I Menus   : voz «Grabar Soprano»: Rect(60, 2086 - 948, 2163), alto 2400, barra 144, aire 93
+12-23 00:07:53.582  3635  3841 I Menus   : tono «Bajo»: Rect(192, 2038 - 323, 2106), alto 2400, barra 144, aire 150
+12-23 00:07:56.722  3635  3841 I Menus   : opciones «Guardar como MIDI»: Rect(180, 2108 - 730, 2176), alto 2400, barra 144, aire 80
+12-23 00:07:59.213  3635  3841 I Menus   : letra «Poner la letra»: Rect(60, 2086 - 1020, 2163), alto 2400, barra 144, aire 93
+12-23 00:08:06.331  3635  3841 I Menus   : agregar «U otro nombre»: Rect(60, 1731 - 389, 1787), alto 2400, barra 144, aire 469
+12-23 00:08:08.574  3635  3635 I Player  : PartsVM: listo en 37 ms
+12-23 00:08:09.455  3635  3841 I Menus   : partes «Cantar esta parte»: Rect(60, 2086 - 948, 2163), alto 2400, barra 144, aire 93
+12-23 00:08:11.329  3635  3635 I Player  : MixVM: listo en 81 ms
+12-23 00:08:12.176  3635  3841 I Menus   : mezcla «Escuchar la mezcla»: Rect(60, 2086 - 948, 2163), alto 2400, barra 144, aire 93
+12-23 00:08:17.706  3635  3841 I Menus   : grabar «Escuchás»: Rect(60, 1744 - 854, 1812), alto 2400, barra 144, aire 444
+12-23 00:08:20.395  3635  3841 I Menus   : que-escuchas «Listo»: Rect(60, 2086 - 1020, 2163), alto 2400, barra 144, aire 93
+12-23 00:08:26.146  3635  3841 I Menus   : buscar «BitMidi»: Rect(60, 849 - 260, 917), alto 2400, barra 144, aire 1339
+12-23 00:08:32.481  3635  3841 I Menus   : buscar «BitMidi»: Rect(60, 849 - 260, 917), alto 2400, barra 144, aire 1339
