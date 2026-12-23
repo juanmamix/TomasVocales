@@ -69,16 +69,19 @@ fun BuscarScreen(initial: String, lyricsOnly: Boolean, lyrics: EstadoLetras, has
     var q by rememberSaveable { mutableStateOf(initial) }
     var pick by remember { mutableStateOf<Letra?>(null) }
     val ok = q.isNotBlank()
-    Column(Modifier.fillMaxSize()) {
+    var falta by remember { mutableStateOf(false) }
+    fun con(f: () -> Unit) { if (ok) f() else falta = true }
+    Column(if (lyricsOnly) Modifier.fillMaxSize() else Modifier.fillMaxSize().sobreLaBarra()) {
         Encabezado(if (lyricsOnly) "Buscar la letra" else "Buscar en internet", back)
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
             Campo(q, { q = it }, if (lyricsOnly) "Canción y artista" else "¿Qué canción? Mejor con el artista", Modifier.padding(horizontal = Margen))
+            if (falta && !ok) T("Escribí primero el nombre de la canción.", Tipo.dato, Modifier.padding(horizontal = Margen, vertical = 8.dp), Ink.rubrica)
             if (!lyricsOnly) {
                 Seccion("Las notas: MIDI o partitura")
-                for (p in PAGINAS_NOTAS) Opcion(p.name, { if (ok) go(p.url(q.trim())) }, detail = p.detail)
+                for (p in PAGINAS_NOTAS) Opcion(p.name, { con { go(p.url(q.trim())) } }, detail = p.detail)
                 Seccion("El audio")
-                for (p in PAGINAS_AUDIO) Opcion(p.name, { if (ok) go(p.url(q.trim())) }, detail = p.detail)
-                T(if (ok) "Cuando toques un archivo para bajarlo, entra derecho a la app. Las canciones famosas suelen tener derechos de autor: lo que bajes es para tu uso." else "Escribí primero el nombre de la canción.", Tipo.dato, Modifier.padding(Margen), if (ok) Ink.tenue else Ink.rubrica)
+                for (p in PAGINAS_AUDIO) Opcion(p.name, { con { go(p.url(q.trim())) } }, detail = p.detail)
+                T("Cuando toques un archivo para bajarlo, entra derecho a la app. Las canciones famosas suelen tener derechos de autor: lo que bajes es para tu uso.", Tipo.dato, Modifier.padding(Margen))
             } else {
                 Spacer(Modifier.height(12.dp))
                 when (lyrics) {
@@ -88,10 +91,9 @@ fun BuscarScreen(initial: String, lyricsOnly: Boolean, lyrics: EstadoLetras, has
                     else for (l in lyrics.list) Opcion(l.trackName ?: "Sin título", { pick = l }, detail = listOfNotNull(l.artistName, l.duration?.let { reloj((it * 1000).toLong()) }, if (l.synced != null) "con tiempos" else null).joinToString(" · "))
                     EstadoLetras.Nada -> T("La busco en LRCLIB, una colección abierta de letras. Solo se le manda lo que escribas acá.", Tipo.cuerpo, Modifier.padding(Margen), Ink.tenue)
                 }
-                Opcion("Buscarla en Google", { if (ok) go(google("$q letra")) }, detail = "Para copiarla y después usar «Pegar la letra»")
+                Opcion("Buscarla en Google", { con { go(google("$q letra")) } }, detail = "Para copiarla y después usar «Pegar la letra»")
             }
             Spacer(Modifier.height(16.dp))
-            if (!lyricsOnly) Spacer(Modifier.sobreLaBarra())
         }
         if (lyricsOnly) Banda("Buscar", { searchLyrics(q) }, enabled = ok && lyrics != EstadoLetras.Buscando)
     }

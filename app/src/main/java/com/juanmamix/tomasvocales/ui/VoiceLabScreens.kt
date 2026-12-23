@@ -159,7 +159,7 @@ data class TrashItem(val songId: String, val voiceId: String, val takeId: String
 fun SettingsScreen(s: Settings, route: String?, calibrated: Double?, used: Long, trash: List<TrashItem>, modelReady: Boolean, back: () -> Unit, range: () -> Unit, calibrate: () -> Unit, restore: (TrashItem) -> Unit, empty: () -> Unit, importBackup: () -> Unit, deleteModel: () -> Unit) {
     var confirm by remember { mutableStateOf(false) }
     var legal by remember { mutableStateOf(false) }
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+    Column(Modifier.fillMaxSize().sobreLaBarra().verticalScroll(rememberScrollState())) {
         Encabezado("Tu voz y tu equipo", back)
         Opcion("Rango vocal", range, G.KEY, s.range?.let { "${nota(it.low)} a ${nota(it.high)}, cómodo de ${nota(it.comfortLow)} a ${nota(it.comfortHigh)}" } ?: "Sin medir")
         Opcion("Calibrar auriculares", calibrate, G.EAR, (route ?: "Sin auriculares") + (calibrated?.let { ": ${Math.round(it)} ms" } ?: ": sin calibrar"))
@@ -174,7 +174,7 @@ fun SettingsScreen(s: Settings, route: String?, calibrated: Double?, used: Long,
         Seccion("Créditos")
         T("Separación de voces: modelo UVR MDX-Net de Anjok07 y aufr33, con ONNX Runtime. Transcripción: Basic Pitch, de Spotify (Apache 2.0). Tipografías: Grenze Gotisch y Archivo, de Omnibus-Type (OFL). Todo corre en tu teléfono.", Tipo.dato, Modifier.padding(horizontal = Margen))
         Opcion("Licencias", { legal = true })
-        Spacer(Modifier.sobreLaBarra())
+        Spacer(Modifier.height(16.dp))
     }
     if (legal) {
         val am = androidx.compose.ui.platform.LocalContext.current.assets

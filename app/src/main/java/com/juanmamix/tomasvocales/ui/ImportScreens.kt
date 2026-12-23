@@ -117,7 +117,7 @@ fun CatalogScreen(
     var open by remember { mutableStateOf<String?>(null) }
     var tag by remember { mutableStateOf<String?>(null) }
     val tags = remember(entries) { entries.flatMap { it.tags }.groupingBy { it }.eachCount().filter { it.value > 1 }.entries.sortedByDescending { it.value }.map { it.key }.take(4) }
-    Column(Modifier.fillMaxSize()) {
+    Column(Modifier.fillMaxSize().sobreLaBarra()) {
         Encabezado("Repertorio", back, "Con todas las voces escritas y la letra nota por nota.")
         if (busy != null) Aviso(busy) else if (error != null) Aviso(error, color = Ink.rubrica)
         if (tags.size > 1) Riel(listOf<Pair<String?, String>>(null to "Todo") + tags.map { it to it.replaceFirstChar(Char::uppercase) }, tag, { tag = it }, Modifier.padding(horizontal = Margen))
@@ -146,7 +146,6 @@ fun CatalogScreen(
                     Column(Modifier.fillMaxWidth().clickable { famous = f }.padding(horizontal = Margen, vertical = 12.dp)) { T(f.title, Tipo.titulo2, maxLines = 1); T(f.why, Tipo.dato, Modifier.padding(top = 2.dp)) }
                 }
             }
-            item { Spacer(Modifier.sobreLaBarra()) }
         }
     }
     famous?.let { f ->

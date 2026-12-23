@@ -37,13 +37,13 @@ class MenusTest : Toques("recorrido") {
         toca("Repertorio para"); toca("Noche de paz"); toca("Cantar esta"); ve("Escuchar todo"); Thread.sleep(1500)
         val s = (App.repo.items.value.first() as LibraryItem.Ok).song
         mira("cancion", "Mezcla", "Grabar ${s.voices[0].name}")
+        d.findObject(By.desc("${s.voices[0].name}, sin toma"))!!.click(); mira("voz", "Escuchar y ensayar", "Grabar ${s.voices[0].name}"); d.pressBack()
         toca("Tono"); mira("tono", s.voices.last().name); d.pressBack(); Thread.sleep(400)
         toca("Más opciones"); mira("opciones", "Guardar como MIDI"); toca("Pegar la letra"); Thread.sleep(800); mira("letra", "Poner la letra"); d.pressBack(); Thread.sleep(500)
         if (busca("Poner la letra", 600) != null) { d.pressBack(); Thread.sleep(400) }
-        baja("Agregar voz"); toca("Agregar voz"); mira("agregar", "Agregar"); d.pressBack(); Thread.sleep(400)
+        baja("Agregar voz"); toca("Agregar voz"); mira("agregar", "U otro nombre"); d.pressBack(); Thread.sleep(400)
         toca("Toda la canción"); mira("partes", "Cantar esta parte"); d.pressBack()
         toca("Mezcla"); mira("mezcla", "Escuchar la mezcla"); d.pressBack()
-        d.findObject(By.desc("${s.voices[0].name}, sin toma"))!!.click(); mira("voz", "Escuchar y ensayar", "Grabar ${s.voices[0].name}"); d.pressBack()
         toca("Grabar ${s.voices[0].name}"); Thread.sleep(2500); mira("grabar", "Escuchás")
         val g = d.findObject(By.desc("Grabar")).visibleBounds; if (g.bottom > ins.uiAutomation.takeScreenshot().height - barra) fallas += "grabar: el botón rojo termina en ${g.bottom}"
         toca("Escuchás"); mira("que-escuchas", "Listo"); d.pressBack(); Thread.sleep(400); d.pressBack()
@@ -64,9 +64,9 @@ class MenusTest : Toques("recorrido") {
             abrir(); ve("Nueva canción", 60_000)
             com.juanmamix.tomasvocales.ui.paginaDePrueba = "http://127.0.0.1:${srv.localPort}/"
             toca("Nueva canción"); toca("No tengo el archivo"); mira("buscar", "BitMidi")
-            d.findObject(By.clazz("android.widget.EditText")).text = "Coro de prueba"
-            d.pressBack(); if (busca("BitMidi", 1500) == null) toca("No tengo el archivo")
-            baja("BitMidi"); toca("BitMidi"); ve(boton, 40_000); foto("navegador"); toca(boton)
+            toca("BitMidi"); ve("Escribí primero")
+            d.findObject(By.clazz("android.widget.EditText")).text = "Coro de prueba"; Thread.sleep(500)
+            toca("BitMidi"); ve(boton, 40_000); foto("navegador"); toca(boton)
             ve("Las voces", 30_000); ve("Sumar 4 voces"); foto("bajado")
         }
         com.juanmamix.tomasvocales.ui.paginaDePrueba = null; srv.close()

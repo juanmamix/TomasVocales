@@ -42,7 +42,7 @@ abstract class Toques(carpeta: String) {
     protected fun toca(t: String, ms: Long = 20_000) { val b = ve(t, ms).visibleBounds; d.click(b.centerX(), b.centerY()); Thread.sleep(400) }
 
     /** Baja por la lista hasta que aparezca. */
-    protected fun baja(t: String) { repeat(8) { if (busca(t, 600) != null) return; d.swipe(d.displayWidth / 2, d.displayHeight * 8 / 10, d.displayWidth / 2, d.displayHeight * 7 / 10, 25); Thread.sleep(400) }; ve(t, 500) }
+    protected fun baja(t: String) { repeat(8) { if (busca(t, 600) != null) return; d.swipe(d.displayWidth / 2, d.displayHeight * 7 / 10, d.displayWidth / 2, d.displayHeight * 6 / 10, 25); Thread.sleep(400) }; ve(t, 500) }
 
     protected fun abrir() {
         d.wakeUp()
